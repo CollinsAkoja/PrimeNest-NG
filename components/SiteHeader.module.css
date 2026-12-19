@@ -1,0 +1,167 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+
+.inner {
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  height: 68px;
+  padding: 0 var(--spacing-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  text-decoration: none;
+  color: var(--foreground);
+  flex-shrink: 0;
+}
+
+.logoMark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logoText {
+  font-family: var(--font-family-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.logoAccent {
+  color: var(--accent);
+}
+
+.desktopNav {
+  display: none;
+}
+
+.navLink {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-full);
+  transition:
+    color var(--animation-duration-fast) ease,
+    background var(--animation-duration-fast) ease;
+  white-space: nowrap;
+}
+
+.navLink:hover {
+  color: var(--foreground);
+  background: var(--muted);
+}
+
+.navLinkActive {
+  color: var(--foreground);
+}
+
+.actions {
+  display: none;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.loginLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--foreground);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.loginLink:hover {
+  color: var(--accent);
+}
+
+.listButton {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.listButton:hover {
+  filter: brightness(1.06);
+}
+
+.burger {
+  display: inline-flex;
+}
+
+.sheet {
+  width: min(86vw, 360px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.sheetTitle {
+  font-family: var(--font-family-display);
+  font-size: 1.4rem;
+}
+
+.mobileNav {
+  display: flex;
+  flex-direction: column;
+}
+
+.mobileLink {
+  padding: var(--spacing-4) 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.mobileActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  margin-top: auto;
+}
+
+@media (min-width: 1180px) {
+  .inner {
+    height: 76px;
+    padding: 0 var(--spacing-6);
+  }
+
+  .desktopNav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .actions {
+    display: flex;
+  }
+
+  .burger {
+    display: none;
+  }
+}
+

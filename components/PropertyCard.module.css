@@ -1,0 +1,268 @@
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow);
+  transition:
+    transform var(--animation-duration-normal) ease,
+    box-shadow var(--animation-duration-normal) ease;
+}
+
+.card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-lg);
+}
+
+.media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--muted);
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform var(--animation-duration-slow) ease;
+}
+
+.card:hover .image {
+  transform: scale(1.06);
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(8, 20, 40, 0.35) 0%,
+    rgba(8, 20, 40, 0) 35%,
+    rgba(8, 20, 40, 0) 70%,
+    rgba(8, 20, 40, 0.45) 100%
+  );
+  pointer-events: none;
+}
+
+.topRow {
+  position: absolute;
+  top: var(--spacing-3);
+  left: var(--spacing-3);
+  right: var(--spacing-3);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.status {
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+}
+
+.statusSale {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.fav {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    transform var(--animation-duration-fast) ease,
+    color var(--animation-duration-fast) ease;
+}
+
+.fav:hover {
+  transform: scale(1.08);
+}
+
+.favActive {
+  color: var(--error);
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--animation-duration-normal) ease;
+}
+
+.arrowLeft {
+  left: var(--spacing-3);
+}
+
+.arrowRight {
+  right: var(--spacing-3);
+}
+
+.card:hover .arrow,
+.arrow:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .arrow {
+    opacity: 1;
+  }
+}
+
+.dots {
+  position: absolute;
+  bottom: var(--spacing-3);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.dotActive {
+  background: #fff;
+  width: 16px;
+}
+
+.verified {
+  position: absolute;
+  left: var(--spacing-3);
+  bottom: var(--spacing-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--primary);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+}
+
+.dots + .verified {
+  bottom: calc(var(--spacing-3) + 18px);
+}
+
+.body {
+  padding: var(--spacing-4) var(--spacing-4) var(--spacing-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  flex: 1;
+}
+
+.priceRow {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.price {
+  font-family: var(--font-family-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.priceSuffix {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--foreground);
+}
+
+.location {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}
+
+.specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3) var(--spacing-4);
+  padding: var(--spacing-3) 0;
+  margin-top: var(--spacing-1);
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+}
+
+.specs span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.specs svg {
+  color: var(--accent);
+}
+
+.cta {
+  margin-top: auto;
+  width: 100%;
+}
+
+@media (min-width: 720px) {
+  .list {
+    flex-direction: row;
+  }
+
+  .list .media {
+    width: 42%;
+    aspect-ratio: auto;
+    min-height: 240px;
+    flex-shrink: 0;
+  }
+
+  .list .body {
+    padding: var(--spacing-6);
+  }
+
+  .list .cta {
+    width: auto;
+    align-self: flex-start;
+  }
+}
+

@@ -1,0 +1,65 @@
+# PrimeNest NG
+
+A premium, verified real-estate marketplace for Nigeria. Search homes to buy, rent or shortlet in Abuja, Lagos, Port Harcourt, Ibadan and Enugu, view them on a map, and check each property's verification status.
+
+> PrimeNest is a working name and the listings are demo data (AI-generated photos, placeholder agent phone numbers) until real listings are added.
+
+## Status
+
+| Area | State |
+| --- | --- |
+| Homepage (hero search, featured listings from the database, scroll count-up numbers) | Done |
+| Search with filters, sort, grid/list/map views, "near me" | Done |
+| Property details (gallery, verification banner, map, nearby facilities, WhatsApp inquiry, similar listings) | Done |
+| Database, security rules, storage buckets, duplicate-listing protection | Done |
+| Login and accounts | Next |
+| Agent/owner dashboard | Planned |
+| Admin dashboard | Planned |
+| Payments, email notifications | Planned |
+
+## Stack
+
+- **Frontend:** React + TypeScript, built and previewed in [Floot](https://floot.com). TanStack Query, Leaflet with OpenStreetMap tiles (no map API key), lucide-react icons.
+- **Backend:** [Supabase](https://supabase.com): Postgres with PostGIS and pg_trgm, Row Level Security on every table, Auth and Storage.
+- **Nearby facilities:** OpenStreetMap Overpass API.
+- The Supabase JS SDK can't be installed in Floot, so the app calls Supabase's REST API with `fetch` (`helpers/supabaseRpc.tsx`, `helpers/supabaseSelect.tsx`).
+
+## Repository layout
+
+```
+base.css                 Design tokens (navy + gold), fonts
+components/              Site header/footer/layout, PropertyCard, PropertyMap, SearchFilters,
+                         ImageGallery, InspectionDialog, CountUp
+helpers/                 Supabase REST helpers, data hooks, formatting
+pages/                   / (home), /properties (search), /property/:slug (details)
+supabase/migrations/     Database schema, functions, RLS policies, storage, demo data
+static/__dev/            Design notes
+```
+
+The generic UI kit (Button, Input, Select, Dialog, Sheet, Skeleton, Textarea, Badge and so on) is supplied by Floot's project template and is not duplicated here. To run the code you need a Floot project, or you need to supply equivalent components.
+
+## Database
+
+Apply the files in `supabase/migrations/` in order to a Supabase project (SQL editor or `supabase db push`).
+
+- Every property gets a registration ID (`PN-YY-######`), GPS point and normalised address fingerprint.
+- **Anti-duplicate rules:** a new listing at the same address, or within 15 m with the same category, bedrooms, type and unit, is flagged for admin review. If the match is already sold or rented, the listing is blocked. A sold or rented property cannot be relisted without an admin.
+- **Row Level Security:** the public only sees listings that are verified and available. Owners see their own. Ownership documents live in a private bucket and are visible only to the uploader and admins. Users can't change their own role.
+- Search runs through the `search_properties` function (filters, distance, sorting, paging capped at 60).
+
+## Configuration and security
+
+The Supabase URL and publishable (anon) key are in `helpers/supabaseRpc.tsx` and `helpers/supabaseSelect.tsx`. They are public by design. Security comes from Row Level Security, not from hiding them.
+
+**Never put the `service_role` key, database password or any payment secret key in this repository or in browser code.** Server-side secrets belong in the host's secret store.
+
+## Roadmap
+
+1. Accounts: register, login, password reset, saved favourites, inquiries stored in the database.
+2. Agent/owner dashboard: create listings with photos and ownership documents, track approval, manage status, analytics.
+3. Admin dashboard: approval queue, duplicate-report resolution, users, complaints, activity log.
+4. Agents, About, Contact, List a Property and legal pages; Paystack/Flutterwave payments; email notifications; a static HTML edition.
+
+## Licence
+
+See `LICENSE`.

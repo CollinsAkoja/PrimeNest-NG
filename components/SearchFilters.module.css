@@ -1,0 +1,92 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.head h2 {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: 1.25rem;
+  color: var(--primary);
+}
+
+.reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-weight: 700;
+  font-size: 0.82rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.reset:hover {
+  color: var(--accent);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field > span {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-2);
+}
+
+.segment {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 4px;
+  gap: 2px;
+  background: var(--muted);
+  border-radius: var(--radius-full);
+}
+
+.segmentBtn {
+  border: none;
+  background: transparent;
+  padding: 8px 4px;
+  border-radius: var(--radius-full);
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  font-family: inherit;
+  transition:
+    background var(--animation-duration-fast) ease,
+    color var(--animation-duration-fast) ease;
+}
+
+.segmentActive {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.nearRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--spacing-2);
+}
+
