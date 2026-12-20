@@ -1,0 +1,119 @@
+.page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: var(--spacing-6) var(--spacing-4) var(--spacing-12);
+}
+
+.head h1 {
+  font-family: var(--font-family-display);
+  color: var(--primary);
+  font-size: clamp(1.8rem, 5vw, 2.4rem);
+  margin: 0 0 var(--spacing-2);
+}
+
+.head p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-2);
+  margin: 0 0 var(--spacing-6);
+  color: var(--muted-foreground);
+  line-height: 1.5;
+}
+
+.head p svg {
+  color: var(--accent);
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.gate,
+.done {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: var(--spacing-6) 1.25rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.gate h2,
+.done h2 {
+  font-family: var(--font-family-display);
+  color: var(--primary);
+  margin: 0;
+}
+
+.gate p,
+.done p {
+  margin: 0;
+  color: var(--muted-foreground);
+  line-height: 1.55;
+  max-width: 52ch;
+}
+
+.done {
+  color: var(--accent);
+}
+
+.reg strong {
+  color: var(--primary);
+  letter-spacing: 0.04em;
+}
+
+.warn {
+  color: var(--destructive, #b45309);
+}
+
+.doneActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-2);
+  margin-top: var(--spacing-2);
+}
+
+.choices {
+  display: grid;
+  gap: var(--spacing-3);
+  grid-template-columns: 1fr;
+  width: 100%;
+  max-width: 520px;
+}
+
+@media (min-width: 560px) {
+  .choices {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  padding: var(--spacing-4);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--background);
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.choices button:hover:not(:disabled) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.choices strong {
+  color: var(--primary);
+}
+
+.choices small {
+  color: var(--muted-foreground);
+}
+

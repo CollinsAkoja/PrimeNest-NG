@@ -286,9 +286,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [getToken],
   );
 
+  const refreshProfile = useCallback(async () => {
+    await getToken();
+    if (sessionRef.current) await loadProfile(sessionRef.current);
+  }, [getToken, loadProfile]);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ user, profile, loading, recovering, linkError, getToken, signIn, signUp, signOut, sendPasswordReset, setNewPassword, updateProfile }),
-    [user, profile, loading, recovering, linkError, getToken, signIn, signUp, signOut, sendPasswordReset, setNewPassword, updateProfile],
+    () => ({ user, profile, loading, recovering, linkError, getToken, signIn, signUp, signOut, sendPasswordReset, setNewPassword, refreshProfile, updateProfile }),
+    [user, profile, loading, recovering, linkError, getToken, signIn, signUp, signOut, sendPasswordReset, setNewPassword, refreshProfile, updateProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

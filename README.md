@@ -13,7 +13,7 @@ A premium, verified real-estate marketplace for Nigeria. Search homes to buy, re
 | Property details (gallery, verification banner, map, nearby facilities, WhatsApp inquiry, similar listings) | Done |
 | Database, security rules, storage buckets, duplicate-listing protection | Done |
 | Login and accounts (register, login, password reset, profile, saved favourites, inquiries and inspection requests stored per user) | Done |
-| Agent/owner dashboard | Planned |
+| Agent/owner dashboard (create/edit listings with photos, ownership documents and GPS pin; approval tracking; availability; inquiries; analytics charts) | Done |
 | Admin dashboard | Planned |
 | Payments, email notifications | Planned |
 
@@ -31,7 +31,8 @@ base.css                 Design tokens (navy + gold), fonts
 components/              Site header/footer/layout, PropertyCard, PropertyMap, SearchFilters,
                          ImageGallery, InspectionDialog, CountUp
 helpers/                 Supabase REST helpers, data hooks, formatting
-pages/                   / (home), /properties, /property/:slug, /login, /reset-password, /account
+pages/                   / (home), /properties, /property/:slug, /login, /reset-password, /account,
+                         /list-property (create/edit), /dashboard
 supabase/migrations/     Database schema, functions, RLS policies, storage, demo data
 static/__dev/            Design notes
 ```
@@ -46,6 +47,15 @@ Apply the files in `supabase/migrations/` in order to a Supabase project (SQL ed
 - **Anti-duplicate rules:** a new listing at the same address, or within 15 m with the same category, bedrooms, type and unit, is flagged for admin review. If the match is already sold or rented, the listing is blocked. A sold or rented property cannot be relisted without an admin.
 - **Row Level Security:** the public only sees listings that are verified and available. Owners see their own. Ownership documents live in a private bucket and are visible only to the uploader and admins. Users can't change their own role.
 - Search runs through the `search_properties` function (filters, distance, sorting, paging capped at 60).
+
+## Listings and the agent/owner dashboard
+
+- A normal account upgrades itself to **agent** or **owner** from `/list-property` (database function `become_lister`; it can never grant admin).
+- New listings are always saved as pending. The database sets the owner, registration ID and slug, so the browser can't forge them, and owners can't approve their own listing.
+- Photos go to the public `property-images` bucket; ownership documents go to the private `property-documents` bucket. Both only accept files into the uploader's own folder. The app also checks the real file type from its first bytes, not just the file name.
+- Changing the address, city or map pin sends a verified listing back to review. A sold or rented listing can't be made available again without an admin.
+- Owners can change only the **status** of inquiries and inspection requests, never the buyer's message (column-level permission).
+- Dashboard numbers come from `owner_dashboard_stats()`, which only ever reads the caller's own listings.
 
 ## Accounts and authentication
 
@@ -65,9 +75,8 @@ The Supabase URL and publishable (anon) key are in `helpers/supabaseConfig.tsx`.
 
 ## Roadmap
 
-1. Agent/owner dashboard: create listings with photos and ownership documents, track approval, manage status, analytics.
-2. Admin dashboard: approval queue, duplicate-report resolution, users, complaints, activity log.
-3. Agents, About, Contact, List a Property and legal pages; Paystack/Flutterwave payments; email notifications; a static HTML edition.
+1. Admin dashboard: approval queue, duplicate-report resolution, users, complaints, activity log.
+2. Agents, About, Contact, List a Property and legal pages; Paystack/Flutterwave payments; email notifications; a static HTML edition.
 
 ## Licence
 

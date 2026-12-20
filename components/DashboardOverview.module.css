@@ -1,0 +1,132 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--spacing-3);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: var(--spacing-4);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--gold-soft);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--spacing-2);
+}
+
+.card strong {
+  font-family: var(--font-family-display);
+  font-size: 1.8rem;
+  color: var(--primary);
+  line-height: 1.1;
+}
+
+.card small {
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.charts {
+  display: grid;
+  gap: var(--spacing-4);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 900px) {
+  .charts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: var(--spacing-4) 1.25rem;
+  min-width: 0;
+}
+
+.panel h3 {
+  font-family: var(--font-family-display);
+  color: var(--primary);
+  font-size: 1.05rem;
+  margin: 0 0 var(--spacing-3);
+}
+
+.chart {
+  width: 100%;
+  height: 240px;
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted-foreground);
+  line-height: 1.55;
+}
+
+.empty a {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.activity {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.activity li {
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: flex-start;
+}
+
+.activity p {
+  margin: 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.activity small {
+  color: var(--muted-foreground);
+}
+
+.dotMail,
+.dotCal {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.dotMail {
+  background: var(--accent);
+}
+
+.dotCal {
+  background: var(--primary);
+}
+

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Menu, Home, LogIn, LogOut, Plus, UserRound } from "lucide-react";
+import { Menu, Home, LayoutDashboard, LogIn, LogOut, Plus, UserRound } from "lucide-react";
 import { useAuth } from "../helpers/useAuth";
 import { toast } from "../helpers/toast";
 import { Button } from "./Button";
@@ -28,6 +28,7 @@ export const SiteHeader = () => {
   const [open, setOpen] = useState(false);
   const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
+  const isLister = profile?.role === "agent" || profile?.role === "owner" || profile?.role === "admin";
   const firstName = (profile?.full_name || user?.email || "Account").split(/[\s@]/)[0];
   const handleSignOut = async () => {
     await signOut();
@@ -65,6 +66,12 @@ export const SiteHeader = () => {
         <div className={styles.actions}>
           {user ? (
             <>
+              {isLister && (
+                <Link to="/dashboard" className={styles.loginLink}>
+                  <LayoutDashboard size={16} />
+                  Dashboard
+                </Link>
+              )}
               <Link to="/account" className={styles.loginLink}>
                 <UserRound size={16} />
                 {firstName}
@@ -123,6 +130,13 @@ export const SiteHeader = () => {
                   {user ? <Link to="/account">My account</Link> : <Link to="/login">Login / Register</Link>}
                 </Button>
               </SheetClose>
+              {isLister && (
+                <SheetClose asChild>
+                  <Button asChild variant="outline" shape="pill" size="lg">
+                    <Link to="/dashboard">Dashboard</Link>
+                  </Button>
+                </SheetClose>
+              )}
               {user && (
                 <SheetClose asChild>
                   <Button variant="ghost" shape="pill" size="lg" onClick={handleSignOut}>

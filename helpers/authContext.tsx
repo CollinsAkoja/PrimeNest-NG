@@ -38,6 +38,8 @@ export type AuthContextValue = {
   signOut: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<void>;
   setNewPassword: (password: string) => Promise<void>;
+  /** Re-reads the profile, for example after an upgrade to agent or owner. */
+  refreshProfile: () => Promise<void>;
   updateProfile: (patch: Partial<Pick<Profile, "full_name" | "phone" | "company">>) => Promise<void>;
 };
 
