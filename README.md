@@ -81,3 +81,11 @@ The Supabase URL and publishable (anon) key are in `helpers/supabaseConfig.tsx`.
 ## Licence
 
 See `LICENSE`.
+
+## Fake and duplicate listing checks
+
+- A **title document number** (for example a C of O number) is required. The same number on another active listing flags the new one as a duplicate.
+- Addresses are normalised (Street/St, Road/Rd, "Plot", "No." ...) before comparing. A pin within 25 m (same unit and type) or 8 m (same unit) also counts as a match.
+- Photos are fingerprinted in the browser (SHA-256 plus a visual hash). A listing that re-uses photos from another listing is flagged for admin review. These hashes are a soft signal and a determined cheater can forge them. Admin review is the real control.
+- Signed-in users can report a verified listing. Reports go to admins only and never hide a listing automatically.
+- Not covered: checking that a photo really shows a property (needs a vision-model API key).

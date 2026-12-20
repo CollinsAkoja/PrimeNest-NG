@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Compass,
   Eye,
+  Flag,
   GraduationCap,
   Heart,
   HeartPulse,
@@ -29,6 +30,7 @@ import { PropertyMap, MapMarker } from "../components/PropertyMap";
 import { PropertyCard } from "../components/PropertyCard";
 import { InspectionDialog } from "../components/InspectionDialog";
 import { InquiryDialog } from "../components/InquiryDialog";
+import { ReportListingDialog } from "../components/ReportListingDialog";
 import { useFavourites } from "../helpers/useFavourites";
 import { useProperty } from "../helpers/useProperty";
 import { useSimilarProperties } from "../helpers/useSimilarProperties";
@@ -66,6 +68,7 @@ export default function PropertyDetailsPage() {
   const saved = property ? isSaved(property.id) : false;
   const [inspectOpen, setInspectOpen] = useState(false);
   const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const markers = useMemo<MapMarker[]>(
     () =>
@@ -254,6 +257,13 @@ export default function PropertyDetailsPage() {
             {property.registration_id}
           </span>
         </div>
+        {isVerified && (
+          <p style={{ margin: "0.5rem 0 0", textAlign: "right" }}>
+            <Button variant="ghost" size="sm" onClick={() => setReportOpen(true)}>
+              <Flag size={14} /> Report this listing
+            </Button>
+          </p>
+        )}
 
         <div className={styles.columns}>
           <div className={styles.main}>
@@ -422,6 +432,8 @@ export default function PropertyDetailsPage() {
           </Button>
         )}
       </div>
+
+      <ReportListingDialog open={reportOpen} onOpenChange={setReportOpen} propertyId={property.id} />
 
       <InquiryDialog
         open={inquiryOpen}

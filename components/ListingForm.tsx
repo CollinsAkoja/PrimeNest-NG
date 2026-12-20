@@ -10,6 +10,7 @@ import { toast } from "../helpers/toast";
 import { useAuth } from "../helpers/useAuth";
 import { supabaseRest } from "../helpers/supabaseRest";
 import { storageUpload } from "../helpers/storageUpload";
+import { fingerprintImage, type ImageFingerprint } from "../helpers/imageFingerprint";
 import { NIGERIAN_STATES } from "../helpers/nigerianStates";
 import { FEATURE_OPTIONS } from "../helpers/featureOptions";
 import { CATEGORY_LABEL, LISTING_LABEL } from "../helpers/propertyMapper";
@@ -66,6 +67,8 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
   const [images, setImages] = useState<string[]>(e?.images ?? []);
   const [contactName, setContactName] = useState(e?.contact_name ?? profile?.full_name ?? "");
   const [contactPhone, setContactPhone] = useState(e?.contact_phone ?? profile?.phone ?? "");
+  const [titleDoc, setTitleDoc] = useState(e?.title_doc_number ?? "");
+  const [prints, setPrints] = useState<Record<string, ImageFingerprint>>({});
   const [docs, setDocs] = useState<PendingDoc[]>([]);
   const [docType, setDocType] = useState(DOC_TYPES[0]);
   const [uploading, setUploading] = useState(false);
@@ -104,14 +107,21 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
     if (!token || !user) return toast.error("Please sign in again.");
     setUploading(true);
     const added: string[] = [];
+    const newPrints: Record<string, ImageFingerprint> = {};
     for (const file of Array.from(files).slice(0, room)) {
       try {
+        // Fingerprint first: this also rejects pictures too small to be a real listing photo.
+        const print = await fingerprintImage(file);
         const r = await storageUpload("image", file, user.id, token);
-        if (r.publicUrl) added.push(r.publicUrl);
+        if (r.publicUrl) {
+          added.push(r.publicUrl);
+          newPrints[r.publicUrl] = print;
+        }
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Upload failed.");
       }
     }
+    setPrints((p) => ({ ...p, ...newPrints }));
     setImages((prev) => [...prev, ...added]);
     setUploading(false);
   };
@@ -135,6 +145,7 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
     if (lat === null || lng === null || Number.isNaN(lat) || Number.isNaN(lng)) return "Place the pin on the map so buyers can find the property.";
     if (lat < 3.5 || lat > 14.0 || lng < 2.5 || lng > 15.0) return "The pin is outside Nigeria. Please move it to the property.";
     if (images.length < 1) return "Add at least one photo.";
+    if (titleDoc.replace(/[^a-zA-Z0-9]/g, "").length < 4) return "Enter the title document number, for example your C of O number.";
     if (!contactName.trim()) return "Enter the contact name.";
     if (!PHONE.test(contactPhone.trim())) return "Enter a valid phone number, for example +234 803 000 0000.";
     if (!e && docs.length < 1) return "Attach at least one ownership or authorization document.";
@@ -144,7 +155,7 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
 
   const friendly = (err: unknown) => {
     const m = err instanceof Error ? err.message : "";
-    if (/DUPLICATE_BLOCKED|RELIST_BLOCKED/.test(m)) return m.replace(/^[A-Z_]+:\s*/, "");
+    if (/DUPLICATE_BLOCKED|RELIST_BLOCKED|TITLE_DOC_REQUIRED/.test(m)) return m.replace(/^[A-Z_]+:\s*/, "");
     if (/row-level security/i.test(m)) return "Your account can't list properties yet. Switch to an agent or owner account first.";
     if (/violates check constraint/i.test(m)) return "One of the values is outside the allowed range. Please review the form.";
     return m || "Couldn't save the listing. Please try again.";
@@ -177,6 +188,7 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
       features,
       contact_name: contactName.trim(),
       contact_phone: contactPhone.trim(),
+      title_doc_number: titleDoc.trim(),
     };
 
     setBusy(true);
@@ -197,6 +209,18 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
           method: "POST", token, body, prefer: "return=representation",
         });
         row = rows[0];
+      }
+
+      // Photo fingerprints let the system spot photos re-used from another listing. Best effort.
+      const hashRows = images
+        .filter((u) => prints[u])
+        .map((u) => ({ property_id: row.id, sha256: prints[u].sha256, dhash: prints[u].dhash }));
+      if (hashRows.length > 0) {
+        try {
+          await supabaseRest("/rest/v1/property_image_hashes", { method: "POST", token, prefer: "return=minimal", body: hashRows });
+        } catch {
+          // The listing is already saved; a failed fingerprint upload must not block the owner.
+        }
       }
 
       let docsFailed = false;
@@ -360,6 +384,11 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
             ))}
           </ul>
         )}
+        <label className={styles.field}>
+          <span>Title document number (for example your C of O number)</span>
+          <Input value={titleDoc} onChange={(ev) => setTitleDoc(ev.target.value)} maxLength={80} placeholder="e.g. FCT/ABJ/C of O/2019/12345" />
+          <small>Each title document number can only be used on one active listing. Our team checks it against the documents you attach.</small>
+        </label>
         <div className={styles.docAdd}>
           <Select value={docType} onValueChange={setDocType}>
             <SelectTrigger><SelectValue /></SelectTrigger>
