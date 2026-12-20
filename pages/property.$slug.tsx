@@ -12,6 +12,7 @@ import {
   GraduationCap,
   Heart,
   HeartPulse,
+  Mail,
   MapPin,
   MessageCircle,
   Phone,
@@ -27,6 +28,8 @@ import { ImageGallery } from "../components/ImageGallery";
 import { PropertyMap, MapMarker } from "../components/PropertyMap";
 import { PropertyCard } from "../components/PropertyCard";
 import { InspectionDialog } from "../components/InspectionDialog";
+import { InquiryDialog } from "../components/InquiryDialog";
+import { useFavourites } from "../helpers/useFavourites";
 import { useProperty } from "../helpers/useProperty";
 import { useSimilarProperties } from "../helpers/useSimilarProperties";
 import { useNearbyFacilities, Facility } from "../helpers/useNearbyFacilities";
@@ -59,8 +62,10 @@ export default function PropertyDetailsPage() {
   const similar = useSimilarProperties(property);
   const nearby = useNearbyFacilities(property?.latitude, property?.longitude);
 
-  const [saved, setSaved] = useState(false);
+  const { isSaved, toggle } = useFavourites();
+  const saved = property ? isSaved(property.id) : false;
   const [inspectOpen, setInspectOpen] = useState(false);
+  const [inquiryOpen, setInquiryOpen] = useState(false);
 
   const markers = useMemo<MapMarker[]>(
     () =>
@@ -216,7 +221,7 @@ export default function PropertyDetailsPage() {
                 size="icon-md"
                 aria-pressed={saved}
                 aria-label={saved ? "Remove from favourites" : "Save to favourites"}
-                onClick={() => setSaved((s) => !s)}
+                onClick={() => toggle(property.id)}
                 className={saved ? styles.savedBtn : ""}
               >
                 <Heart size={18} fill={saved ? "currentColor" : "none"} />
@@ -379,6 +384,9 @@ export default function PropertyDetailsPage() {
                     </a>
                   </Button>
                 )}
+                <Button size="lg" variant="outline" onClick={() => setInquiryOpen(true)}>
+                  <Mail size={18} /> Send inquiry
+                </Button>
                 {whatsappDigits && (
                   <Button size="lg" variant="outline" onClick={() => setInspectOpen(true)}>
                     <CalendarCheck size={18} /> Schedule inspection
@@ -415,10 +423,19 @@ export default function PropertyDetailsPage() {
         )}
       </div>
 
+      <InquiryDialog
+        open={inquiryOpen}
+        onOpenChange={setInquiryOpen}
+        propertyId={property.id}
+        propertyTitle={property.title}
+        registrationId={property.registration_id}
+      />
+
       {whatsappDigits && (
         <InspectionDialog
           open={inspectOpen}
           onOpenChange={setInspectOpen}
+          propertyId={property.id}
           propertyTitle={property.title}
           registrationId={property.registration_id}
           agentName={agentName}

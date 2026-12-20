@@ -12,7 +12,7 @@ A premium, verified real-estate marketplace for Nigeria. Search homes to buy, re
 | Search with filters, sort, grid/list/map views, "near me" | Done |
 | Property details (gallery, verification banner, map, nearby facilities, WhatsApp inquiry, similar listings) | Done |
 | Database, security rules, storage buckets, duplicate-listing protection | Done |
-| Login and accounts | Next |
+| Login and accounts (register, login, password reset, profile, saved favourites, inquiries and inspection requests stored per user) | Done |
 | Agent/owner dashboard | Planned |
 | Admin dashboard | Planned |
 | Payments, email notifications | Planned |
@@ -31,7 +31,7 @@ base.css                 Design tokens (navy + gold), fonts
 components/              Site header/footer/layout, PropertyCard, PropertyMap, SearchFilters,
                          ImageGallery, InspectionDialog, CountUp
 helpers/                 Supabase REST helpers, data hooks, formatting
-pages/                   / (home), /properties (search), /property/:slug (details)
+pages/                   / (home), /properties, /property/:slug, /login, /reset-password, /account
 supabase/migrations/     Database schema, functions, RLS policies, storage, demo data
 static/__dev/            Design notes
 ```
@@ -47,18 +47,27 @@ Apply the files in `supabase/migrations/` in order to a Supabase project (SQL ed
 - **Row Level Security:** the public only sees listings that are verified and available. Owners see their own. Ownership documents live in a private bucket and are visible only to the uploader and admins. Users can't change their own role.
 - Search runs through the `search_properties` function (filters, distance, sorting, paging capped at 60).
 
+## Accounts and authentication
+
+- Supabase Auth over its REST API (`components/AuthProvider.tsx`): email and password, email confirmation, password reset by emailed link, session refresh, sign-out in every tab.
+- Registration offers seeker, agent or owner. The database trigger accepts only those three roles; nobody can sign up or edit themselves into `admin`.
+- Passwords need at least 10 characters with a letter and a number (client check; also set the minimum in Supabase Auth settings).
+- The session token is kept in `localStorage`, as the Supabase SDK does by default. Row Level Security is what protects the data, so keep the site free of XSS (no raw HTML injection).
+- `next` redirects after login are limited to paths on this site (`helpers/safeNextPath.tsx`).
+
+**Supabase dashboard settings to apply once the site has a live address:** Authentication, URL Configuration: set the Site URL to the live address and add `<live address>/reset-password` and `<live address>/login` to the redirect allow-list. Otherwise confirmation and reset emails link to the wrong place. For real email volume add a custom SMTP provider, because the built-in sender is heavily rate-limited. Turn on leaked-password protection and set the minimum password length to 10.
+
 ## Configuration and security
 
-The Supabase URL and publishable (anon) key are in `helpers/supabaseRpc.tsx` and `helpers/supabaseSelect.tsx`. They are public by design. Security comes from Row Level Security, not from hiding them.
+The Supabase URL and publishable (anon) key are in `helpers/supabaseConfig.tsx`. They are public by design. Security comes from Row Level Security, not from hiding them.
 
 **Never put the `service_role` key, database password or any payment secret key in this repository or in browser code.** Server-side secrets belong in the host's secret store.
 
 ## Roadmap
 
-1. Accounts: register, login, password reset, saved favourites, inquiries stored in the database.
-2. Agent/owner dashboard: create listings with photos and ownership documents, track approval, manage status, analytics.
-3. Admin dashboard: approval queue, duplicate-report resolution, users, complaints, activity log.
-4. Agents, About, Contact, List a Property and legal pages; Paystack/Flutterwave payments; email notifications; a static HTML edition.
+1. Agent/owner dashboard: create listings with photos and ownership documents, track approval, manage status, analytics.
+2. Admin dashboard: approval queue, duplicate-report resolution, users, complaints, activity log.
+3. Agents, About, Contact, List a Property and legal pages; Paystack/Flutterwave payments; email notifications; a static HTML edition.
 
 ## Licence
 

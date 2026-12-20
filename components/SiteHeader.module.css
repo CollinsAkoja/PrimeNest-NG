@@ -97,6 +97,24 @@
   color: var(--accent);
 }
 
+.signOut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.signOut:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .listButton {
   background: var(--accent);
   color: var(--accent-foreground);

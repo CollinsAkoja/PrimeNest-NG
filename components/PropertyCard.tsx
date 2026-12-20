@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "./Button";
 import { formatNaira } from "../helpers/formatNaira";
+import { useFavourites } from "../helpers/useFavourites";
 import styles from "./PropertyCard.module.css";
 
 export type PropertySummary = {
@@ -48,7 +49,8 @@ export const PropertyCard = ({
   layout?: "grid" | "list";
 }) => {
   const [imageIndex, setImageIndex] = useState(0);
-  const [saved, setSaved] = useState(false);
+  const { isSaved, toggle } = useFavourites();
+  const saved = isSaved(property.id);
   const total = property.images.length;
 
   const step = (dir: 1 | -1) => (e: React.MouseEvent) => {
@@ -85,7 +87,7 @@ export const PropertyCard = ({
             aria-label={saved ? "Remove from favourites" : "Save to favourites"}
             onClick={(e) => {
               e.preventDefault();
-              setSaved((s) => !s);
+              toggle(property.id);
             }}
           >
             <Heart size={18} fill={saved ? "currentColor" : "none"} />

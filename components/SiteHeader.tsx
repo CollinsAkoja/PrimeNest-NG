@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
-import { Menu, Home, LogIn, Plus } from "lucide-react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Menu, Home, LogIn, LogOut, Plus, UserRound } from "lucide-react";
+import { useAuth } from "../helpers/useAuth";
+import { toast } from "../helpers/toast";
 import { Button } from "./Button";
 import {
   Sheet,
@@ -24,6 +26,14 @@ const NAV_ITEMS = [
 
 export const SiteHeader = () => {
   const [open, setOpen] = useState(false);
+  const { user, profile, signOut } = useAuth();
+  const navigate = useNavigate();
+  const firstName = (profile?.full_name || user?.email || "Account").split(/[\s@]/)[0];
+  const handleSignOut = async () => {
+    await signOut();
+    toast("You have been signed out.");
+    navigate("/");
+  };
 
   return (
     <header className={styles.header}>
@@ -53,10 +63,22 @@ export const SiteHeader = () => {
         </nav>
 
         <div className={styles.actions}>
-          <Link to="/login" className={styles.loginLink}>
-            <LogIn size={16} />
-            Login / Register
-          </Link>
+          {user ? (
+            <>
+              <Link to="/account" className={styles.loginLink}>
+                <UserRound size={16} />
+                {firstName}
+              </Link>
+              <button type="button" className={styles.signOut} onClick={handleSignOut} aria-label="Sign out" title="Sign out">
+                <LogOut size={16} />
+              </button>
+            </>
+          ) : (
+            <Link to="/login" className={styles.loginLink}>
+              <LogIn size={16} />
+              Login / Register
+            </Link>
+          )}
           <Button asChild shape="pill" className={styles.listButton}>
             <Link to="/list-property">
               <Plus size={16} />
@@ -98,9 +120,16 @@ export const SiteHeader = () => {
               </SheetClose>
               <SheetClose asChild>
                 <Button asChild variant="outline" shape="pill" size="lg">
-                  <Link to="/login">Login / Register</Link>
+                  {user ? <Link to="/account">My account</Link> : <Link to="/login">Login / Register</Link>}
                 </Button>
               </SheetClose>
+              {user && (
+                <SheetClose asChild>
+                  <Button variant="ghost" shape="pill" size="lg" onClick={handleSignOut}>
+                    Sign out
+                  </Button>
+                </SheetClose>
+              )}
             </div>
           </SheetContent>
         </Sheet>
