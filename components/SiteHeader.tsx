@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Menu, Home, LayoutDashboard, LogIn, LogOut, Plus, UserRound } from "lucide-react";
+import { Menu, Home, LayoutDashboard, LogIn, LogOut, Plus, ShieldCheck, UserRound } from "lucide-react";
 import { useAuth } from "../helpers/useAuth";
 import { toast } from "../helpers/toast";
 import { Button } from "./Button";
@@ -72,6 +72,12 @@ export const SiteHeader = () => {
                   Dashboard
                 </Link>
               )}
+              {profile?.role === "admin" && (
+                <Link to="/admin" className={styles.loginLink}>
+                  <ShieldCheck size={16} />
+                  Admin
+                </Link>
+              )}
               <Link to="/account" className={styles.loginLink}>
                 <UserRound size={16} />
                 {firstName}
@@ -134,6 +140,13 @@ export const SiteHeader = () => {
                 <SheetClose asChild>
                   <Button asChild variant="outline" shape="pill" size="lg">
                     <Link to="/dashboard">Dashboard</Link>
+                  </Button>
+                </SheetClose>
+              )}
+              {profile?.role === "admin" && (
+                <SheetClose asChild>
+                  <Button asChild variant="outline" shape="pill" size="lg">
+                    <Link to="/admin">Admin</Link>
                   </Button>
                 </SheetClose>
               )}

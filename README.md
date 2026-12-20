@@ -89,3 +89,7 @@ See `LICENSE`.
 - Photos are fingerprinted in the browser (SHA-256 plus a visual hash). A listing that re-uses photos from another listing is flagged for admin review. These hashes are a soft signal and a determined cheater can forge them. Admin review is the real control.
 - Signed-in users can report a verified listing. Reports go to admins only and never hide a listing automatically.
 - Not covered: checking that a photo really shows a property (needs a vision-model API key).
+
+## Admin dashboard (`/admin`)
+
+Only accounts with the `admin` role see it, and the database enforces this with row-level security, so hiding the page is not the control. It has a review queue (documents opened through two-minute signed links, duplicate matches shown side by side, approve with confirmations, reject with a reason the owner sees), reports and complaints, all listings (including relisting sold or rented properties), users (suspend and restore), an activity log and an overview. The first admin is created by promoting a registered account's profile role in the database.
