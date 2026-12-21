@@ -97,4 +97,3 @@ Only accounts with the `admin` role see it, and the database enforces this with 
 ## Feel
 
 - **Smooth scrolling** uses the `lenis` package. It is off when the device asks for reduced motion, and it steps aside inside dialogs, menus and maps.
-- **House cursor** is plain CSS in `base.css` (an inline SVG cursor), shown only for mouse users. Text fields keep the normal text cursor.
