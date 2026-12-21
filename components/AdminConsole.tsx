@@ -17,6 +17,7 @@ import {
   signedDocumentUrl,
   useAdminActivity,
   useAdminComplaints,
+  useAdminContactMessages,
   useAdminListings,
   useAdminOverview,
   useAdminProfiles,
@@ -310,9 +311,32 @@ function Queue() {
 function Reports() {
   const reports = useAdminReports(true);
   const complaints = useAdminComplaints(true);
+  const contacts = useAdminContactMessages(true);
   const { run } = useAdminActions();
   return (
     <div className={styles.stack}>
+      <section className={styles.card}>
+        <h3>Contact messages</h3>
+        {contacts.isLoading ? <Skeleton style={{ height: 80 }} /> : (contacts.data ?? []).length === 0 ? <p className={styles.muted}>No messages yet.</p> : (
+          <ul className={styles.rows}>
+            {(contacts.data ?? []).map((c) => (
+              <li key={c.id} className={styles.row}>
+                <div className={styles.rowMain}>
+                  <strong>{c.name} · {c.topic.replace(/_/g, " ")}</strong>
+                  <span className={styles.muted}>{c.email}{c.phone ? ` · ${c.phone}` : ""} · {day(c.created_at)}</span>
+                  <span>{c.message}</span>
+                </div>
+                <Select value={c.status} onValueChange={(v) => void run(`/rest/v1/contact_messages?id=eq.${c.id}`, { status: v }, "Message updated.")}>
+                  <SelectTrigger className={styles.smallSelect}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {["new", "read", "answered", "spam"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <section className={styles.card}>
         <h3>Listing reports</h3>
         {reports.isLoading ? <Skeleton style={{ height: 80 }} /> : (reports.data ?? []).length === 0 ? <p className={styles.muted}>No reports yet.</p> : (

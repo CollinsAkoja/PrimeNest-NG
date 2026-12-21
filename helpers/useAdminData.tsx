@@ -121,6 +121,21 @@ export function useAdminComplaints(enabled: boolean) {
   return useAdminQuery<Complaint[]>(["complaints"], "/rest/v1/complaints?select=*&order=created_at.desc&limit=200", enabled);
 }
 
+export type ContactMessage = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  topic: string;
+  message: string;
+  status: string;
+  created_at: string;
+};
+
+export function useAdminContactMessages(enabled: boolean) {
+  return useAdminQuery<ContactMessage[]>(["contact-messages"], "/rest/v1/contact_messages?select=*&order=created_at.desc&limit=200", enabled);
+}
+
 export function useAdminActivity(enabled: boolean) {
   return useAdminQuery<ActivityLog[]>(["activity"], "/rest/v1/activity_logs?select=*&order=created_at.desc&limit=150", enabled);
 }

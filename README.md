@@ -97,3 +97,7 @@ Only accounts with the `admin` role see it, and the database enforces this with 
 ## Feel
 
 - **Smooth scrolling** uses the `lenis` package. It is off when the device asks for reduced motion, and it steps aside inside dialogs, menus and maps.
+
+## Public pages and contact form
+
+About, Agents, Contact, Privacy, Terms and Verification policy pages. The contact form writes to `contact_messages`: anyone can send, only admins can read, a database trigger allows at most 3 messages per email per hour, and a hidden field catches simple bots. The Agents page reads a database function that returns only name, company and photo of agents with a verified listing. Anonymous visitors cannot read profile rows directly (phone numbers and suspension flags are not exposed). The Privacy and Terms pages are drafts and should be reviewed by a Nigerian lawyer before launch.

@@ -1,0 +1,104 @@
+.page {
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: var(--spacing-8) var(--spacing-4) var(--spacing-16);
+  min-height: 60vh;
+}
+
+.head h1 {
+  font-family: var(--font-family-display);
+  color: var(--primary);
+  font-size: clamp(2rem, 6vw, 2.6rem);
+  margin: 0 0 var(--spacing-2);
+}
+
+.head p {
+  margin: 0 0 var(--spacing-6);
+  color: var(--muted-foreground);
+  line-height: 1.6;
+  max-width: 60ch;
+}
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: var(--spacing-4);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: var(--spacing-6) var(--spacing-4);
+  overflow-wrap: anywhere;
+}
+
+.avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--font-family-display);
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.card strong {
+  color: var(--primary);
+  font-family: var(--font-family-display);
+  font-size: 1.1rem;
+}
+
+.company {
+  color: var(--muted-foreground);
+  font-size: 0.88rem;
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--spacing-2);
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #8a6420;
+  background: var(--gold-soft);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-3);
+  padding: 2.5rem var(--spacing-4);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 16px;
+  color: var(--accent);
+}
+
+.empty p {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.error {
+  color: #b03225;
+}
+
