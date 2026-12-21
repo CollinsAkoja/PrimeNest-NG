@@ -101,3 +101,7 @@ Only accounts with the `admin` role see it, and the database enforces this with 
 ## Public pages and contact form
 
 About, Agents, Contact, Privacy, Terms and Verification policy pages. The contact form writes to `contact_messages`: anyone can send, only admins can read, a database trigger allows at most 3 messages per email per hour, and a hidden field catches simple bots. The Agents page reads a database function that returns only name, company and photo of agents with a verified listing. Anonymous visitors cannot read profile rows directly (phone numbers and suspension flags are not exposed). The Privacy and Terms pages are drafts and should be reviewed by a Nigerian lawyer before launch.
+
+## Guided photo upload
+
+New listings follow a photo guide: Front, Back and Inside (for land: road side, far end and a boundary or beacon). Photos are shrunk in the browser before upload. For each photo the browser records the location stored in the photo file (EXIF) and the phone's location at upload time. The database measures the distance from each to the map pin (`property_photos`), and reviewers see it in the admin review screen. These values can be faked, so they are a trust signal for reviewers, not proof.

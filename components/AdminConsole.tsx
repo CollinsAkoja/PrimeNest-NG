@@ -157,6 +157,9 @@ function ReviewDetail({ listing, onClose }: { listing: ListingRow; onClose: () =
 
   const docs = ev.docs.data ?? [];
   const dups = ev.dups.data ?? [];
+  const checks = ev.photos.data ?? [];
+  const near = (m: number | null) => m !== null && m <= 150;
+  const onSite = checks.filter((c) => near(c.device_distance_m) || near(c.exif_distance_m)).length;
   const flagged = listing.verification_status === "flagged_duplicate" || dups.length > 0;
 
   const openDoc = async (path: string) => {
@@ -228,6 +231,32 @@ function ReviewDetail({ listing, onClose }: { listing: ListingRow; onClose: () =
           {listing.images.map((src) => <a key={src} href={src} target="_blank" rel="noopener noreferrer"><img src={src} alt="Submitted property" /></a>)}
         </div>
       )}
+
+      <div>
+        <h4>Photo location checks</h4>
+        {ev.photos.isLoading ? <Skeleton style={{ height: 40 }} /> : checks.length === 0 ? (
+          <p className={styles.muted}>No location data was recorded for these photos.</p>
+        ) : (
+          <>
+            <p className={onSite === checks.length ? styles.muted : styles.warn}>
+              {onSite} of {checks.length} photos have a location within 150 m of the map pin.
+            </p>
+            <ul className={styles.docs}>
+              {checks.map((c) => (
+                <li key={c.id}>
+                  <a href={c.url} target="_blank" rel="noopener noreferrer"><img src={c.url} alt="" className={styles.thumb} /></a>
+                  <span>
+                    {c.slot.replace(/_/g, " ")}: phone {c.device_distance_m === null ? "location not shared" : `${Math.round(c.device_distance_m)} m from pin`}
+                    {c.device_accuracy_m != null ? ` (accuracy ${Math.round(c.device_accuracy_m)} m)` : ""}
+                    {" · "}photo file {c.exif_distance_m === null ? "has no location" : `${Math.round(c.exif_distance_m)} m from pin`}
+                    {c.exif_taken_at ? ` · taken ${day(c.exif_taken_at)}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
 
       <div>
         <h4>Ownership documents</h4>

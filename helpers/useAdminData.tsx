@@ -73,6 +73,16 @@ export type DuplicateReport = {
 
 export type DocRow = { id: string; doc_type: string; storage_path: string; created_at: string };
 
+export type PhotoCheck = {
+  id: string;
+  url: string;
+  slot: string;
+  exif_distance_m: number | null;
+  device_distance_m: number | null;
+  device_accuracy_m: number | null;
+  exif_taken_at: string | null;
+};
+
 function useAdminQuery<T>(key: unknown[], path: string | null, enabled: boolean) {
   const { getToken } = useAuth();
   return useQuery({
@@ -162,7 +172,12 @@ export function useListingEvidence(propertyId: string | null) {
     matchedIds.length > 0 ? `/rest/v1/property_documents?property_id=in.(${matchedIds.join(",")})&select=id,property_id,doc_type,storage_path,created_at` : null,
     matchedIds.length > 0,
   );
-  return { docs, dups, matches, matchedDocs };
+  const photos = useAdminQuery<PhotoCheck[]>(
+    ["photo-checks", propertyId],
+    propertyId ? `/rest/v1/property_photos?property_id=eq.${propertyId}&select=id,url,slot,exif_distance_m,device_distance_m,device_accuracy_m,exif_taken_at&order=created_at.asc` : null,
+    Boolean(propertyId),
+  );
+  return { docs, dups, matches, matchedDocs, photos };
 }
 
 /** Short-lived link to a private ownership document. Only admins and the owner can request one. */

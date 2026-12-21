@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, ImagePlus, LocateFixed, Star, Trash2, Upload } from "lucide-react";
+import { FileText, LocateFixed, Trash2, Upload } from "lucide-react";
 import { Button } from "./Button";
 import { Input } from "./Input";
 import { Textarea } from "./Textarea";
@@ -10,7 +10,8 @@ import { toast } from "../helpers/toast";
 import { useAuth } from "../helpers/useAuth";
 import { supabaseRest } from "../helpers/supabaseRest";
 import { storageUpload } from "../helpers/storageUpload";
-import { fingerprintImage, type ImageFingerprint } from "../helpers/imageFingerprint";
+import { PhotoGuide } from "./PhotoGuide";
+import { missingSlots, orderedPhotos, type PhotoItem } from "../helpers/photoSlots";
 import { NIGERIAN_STATES } from "../helpers/nigerianStates";
 import { FEATURE_OPTIONS } from "../helpers/featureOptions";
 import { CATEGORY_LABEL, LISTING_LABEL } from "../helpers/propertyMapper";
@@ -36,7 +37,6 @@ const DOC_TYPES = [
   "Utility bill for the property",
 ];
 
-const MAX_IMAGES = 8;
 const PHONE = /^\+?[0-9][0-9\s-]{8,15}$/;
 
 type PendingDoc = { docType: string; file: File };
@@ -64,11 +64,11 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
   const [lat, setLat] = useState<number | null>(e ? e.latitude : null);
   const [lng, setLng] = useState<number | null>(e ? e.longitude : null);
   const [features, setFeatures] = useState<string[]>(e?.features ?? []);
-  const [images, setImages] = useState<string[]>(e?.images ?? []);
+  const [photos, setPhotos] = useState<PhotoItem[]>((e?.images ?? []).map((url) => ({ url, slot: "other" })));
+  const images = orderedPhotos(photos).map((p) => p.url);
   const [contactName, setContactName] = useState(e?.contact_name ?? profile?.full_name ?? "");
   const [contactPhone, setContactPhone] = useState(e?.contact_phone ?? profile?.phone ?? "");
   const [titleDoc, setTitleDoc] = useState(e?.title_doc_number ?? "");
-  const [prints, setPrints] = useState<Record<string, ImageFingerprint>>({});
   const [docs, setDocs] = useState<PendingDoc[]>([]);
   const [docType, setDocType] = useState(DOC_TYPES[0]);
   const [uploading, setUploading] = useState(false);
@@ -99,33 +99,6 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
     );
   };
 
-  const addImages = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
-    const room = MAX_IMAGES - images.length;
-    if (room <= 0) return toast.error(`You can add up to ${MAX_IMAGES} photos.`);
-    const token = await getToken();
-    if (!token || !user) return toast.error("Please sign in again.");
-    setUploading(true);
-    const added: string[] = [];
-    const newPrints: Record<string, ImageFingerprint> = {};
-    for (const file of Array.from(files).slice(0, room)) {
-      try {
-        // Fingerprint first: this also rejects pictures too small to be a real listing photo.
-        const print = await fingerprintImage(file);
-        const r = await storageUpload("image", file, user.id, token);
-        if (r.publicUrl) {
-          added.push(r.publicUrl);
-          newPrints[r.publicUrl] = print;
-        }
-      } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Upload failed.");
-      }
-    }
-    setPrints((p) => ({ ...p, ...newPrints }));
-    setImages((prev) => [...prev, ...added]);
-    setUploading(false);
-  };
-
   const addDoc = (files: FileList | null) => {
     const file = files?.[0];
     if (!file) return;
@@ -144,7 +117,9 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
     if (city.trim().length < 2) return "Enter the city.";
     if (lat === null || lng === null || Number.isNaN(lat) || Number.isNaN(lng)) return "Place the pin on the map so buyers can find the property.";
     if (lat < 3.5 || lat > 14.0 || lng < 2.5 || lng > 15.0) return "The pin is outside Nigeria. Please move it to the property.";
-    if (images.length < 1) return "Add at least one photo.";
+    if (photos.length < 1) return "Add your photos using the guide below.";
+    const missing = e ? [] : missingSlots(category, photos);
+    if (missing.length > 0) return `Add a photo for: ${missing.join(", ")}.`;
     if (titleDoc.replace(/[^a-zA-Z0-9]/g, "").length < 4) return "Enter the title document number, for example your C of O number.";
     if (!contactName.trim()) return "Enter the contact name.";
     if (!PHONE.test(contactPhone.trim())) return "Enter a valid phone number, for example +234 803 000 0000.";
@@ -212,14 +187,29 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
       }
 
       // Photo fingerprints let the system spot photos re-used from another listing. Best effort.
-      const hashRows = images
-        .filter((u) => prints[u])
-        .map((u) => ({ property_id: row.id, sha256: prints[u].sha256, dhash: prints[u].dhash }));
+      const fresh = photos.filter((p) => p.print);
+      const hashRows = fresh.map((p) => ({ property_id: row.id, sha256: p.print!.sha256, dhash: p.print!.dhash }));
       if (hashRows.length > 0) {
         try {
           await supabaseRest("/rest/v1/property_image_hashes", { method: "POST", token, prefer: "return=minimal", body: hashRows });
         } catch {
           // The listing is already saved; a failed fingerprint upload must not block the owner.
+        }
+      }
+
+      // Where each photo was taken, so reviewers can compare it with the map pin. The database measures the distances.
+      if (fresh.length > 0) {
+        try {
+          await supabaseRest("/rest/v1/property_photos", {
+            method: "POST", token, prefer: "return=minimal",
+            body: fresh.map((p) => ({
+              property_id: row.id, url: p.url, slot: p.slot,
+              exif_lat: p.exifLat ?? null, exif_lng: p.exifLng ?? null, exif_taken_at: p.takenAt ?? null,
+              device_lat: p.devLat ?? null, device_lng: p.devLng ?? null, device_accuracy_m: p.devAcc ?? null,
+            })),
+          });
+        } catch {
+          // The listing is saved already; reviewers simply won't see the location checks for it.
         }
       }
 
@@ -338,28 +328,7 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
 
       <section className={styles.card}>
         <h2>Photos</h2>
-        <p className={styles.note}>Up to {MAX_IMAGES} photos (JPG, PNG or WebP, 5 MB each). The first photo is the cover.</p>
-        <div className={styles.thumbs}>
-          {images.map((src, i) => (
-            <div key={src} className={styles.thumb}>
-              <img src={src} alt={`Property photo ${i + 1}`} />
-              {i === 0 && <span className={styles.cover}>Cover</span>}
-              <div className={styles.thumbActions}>
-                {i > 0 && (
-                  <button type="button" aria-label="Make cover photo" title="Make cover photo" onClick={() => setImages((l) => [l[i], ...l.filter((_, j) => j !== i)])}><Star size={14} /></button>
-                )}
-                <button type="button" aria-label="Remove photo" title="Remove photo" onClick={() => setImages((l) => l.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
-              </div>
-            </div>
-          ))}
-          {images.length < MAX_IMAGES && (
-            <label className={styles.add}>
-              <ImagePlus size={22} />
-              <span>{uploading ? "Uploading..." : "Add photos"}</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={uploading} onChange={(ev) => { void addImages(ev.target.files); ev.target.value = ""; }} />
-            </label>
-          )}
-        </div>
+        <PhotoGuide category={category} photos={photos} setPhotos={setPhotos} setUploading={setUploading} />
       </section>
 
       <section className={styles.card}>
