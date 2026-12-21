@@ -105,3 +105,7 @@ About, Agents, Contact, Privacy, Terms and Verification policy pages. The contac
 ## Guided photo upload
 
 New listings follow a photo guide: Front, Back and Inside (for land: road side, far end and a boundary or beacon). Photos are shrunk in the browser before upload. For each photo the browser records the location stored in the photo file (EXIF) and the phone's location at upload time. The database measures the distance from each to the map pin (`property_photos`), and reviewers see it in the admin review screen. These values can be faked, so they are a trust signal for reviewers, not proof.
+
+## Virtual walkthrough
+
+Each property page with two or more photos has a **Virtual walkthrough** button. Buyers step through Front, Back and Inside photos in order (arrows, swipe, keyboard, thumbnails, or an auto-play tour). The photo sections come from the guided upload through `listing_walkthrough()`, a database function that returns only photo URLs and sections, and only for listings the public may see. Location data from the photos is never exposed. Not built yet: 360-degree room panoramas.

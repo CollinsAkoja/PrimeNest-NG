@@ -17,6 +17,7 @@ import {
   MapPin,
   MessageCircle,
   Phone,
+  Play,
   Ruler,
   Share2,
   ShieldAlert,
@@ -31,6 +32,8 @@ import { PropertyCard } from "../components/PropertyCard";
 import { InspectionDialog } from "../components/InspectionDialog";
 import { InquiryDialog } from "../components/InquiryDialog";
 import { ReportListingDialog } from "../components/ReportListingDialog";
+import { WalkthroughViewer } from "../components/WalkthroughViewer";
+import { useWalkthrough } from "../helpers/useWalkthrough";
 import { useFavourites } from "../helpers/useFavourites";
 import { useProperty } from "../helpers/useProperty";
 import { useSimilarProperties } from "../helpers/useSimilarProperties";
@@ -69,6 +72,8 @@ export default function PropertyDetailsPage() {
   const [inspectOpen, setInspectOpen] = useState(false);
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [walkOpen, setWalkOpen] = useState(false);
+  const walk = useWalkthrough(property?.id, property?.images ?? []);
 
   const markers = useMemo<MapMarker[]>(
     () =>
@@ -257,6 +262,13 @@ export default function PropertyDetailsPage() {
             {property.registration_id}
           </span>
         </div>
+        {(walk.data?.length ?? 0) > 1 && (
+          <p style={{ margin: "0.75rem 0 0" }}>
+            <Button variant="outline" shape="pill" onClick={() => setWalkOpen(true)}>
+              <Play size={16} /> Virtual walkthrough ({walk.data!.length} photos)
+            </Button>
+          </p>
+        )}
         {isVerified && (
           <p style={{ margin: "0.5rem 0 0", textAlign: "right" }}>
             <Button variant="ghost" size="sm" onClick={() => setReportOpen(true)}>
@@ -434,6 +446,7 @@ export default function PropertyDetailsPage() {
       </div>
 
       <ReportListingDialog open={reportOpen} onOpenChange={setReportOpen} propertyId={property.id} />
+      <WalkthroughViewer open={walkOpen} onOpenChange={setWalkOpen} steps={walk.data ?? []} title={property.title} />
 
       <InquiryDialog
         open={inquiryOpen}
