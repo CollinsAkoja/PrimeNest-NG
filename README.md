@@ -109,3 +109,9 @@ New listings follow a photo guide: Front, Back and Inside (for land: road side, 
 ## Virtual walkthrough
 
 Each property page with two or more photos has a **Virtual walkthrough** button. Buyers step through Front, Back and Inside photos in order (arrows, swipe, keyboard, thumbnails, or an auto-play tour). The photo sections come from the guided upload through `listing_walkthrough()`, a database function that returns only photo URLs and sections, and only for listings the public may see. Location data from the photos is never exposed. Not built yet: 360-degree room panoramas.
+
+## Agent listings
+
+An account with the `agent` role can choose "I'm listing for a landlord who isn't available" when creating a listing. Agent listings do not need a title document number but need the landlord's name and phone (stored privately in `listing_authorizations`, readable only by the listing owner and admins) and an uploaded letter of authorization. The database refuses to verify an agent listing that has no `authorization_letter` document (`AUTH_LETTER_REQUIRED`), refuses agent mode for non-agent accounts (`AGENT_ONLY`), and locks the listing mode after creation. Admins see the landlord details and a warning in the review screen and should phone the landlord before approving. The same account may list several flats of one building under one title document number (different unit labels); other duplicate rules still apply.
+
+Document types sent by the form now use the values the database accepts (`helpers/docTypes.tsx`). Earlier versions sent display labels that the database rejected.

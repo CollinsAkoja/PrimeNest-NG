@@ -11,6 +11,7 @@ import { useAuth } from "../helpers/useAuth";
 import { supabaseRest } from "../helpers/supabaseRest";
 import { storageUpload } from "../helpers/storageUpload";
 import { PhotoGuide } from "./PhotoGuide";
+import { DOC_TYPES, docLabel } from "../helpers/docTypes";
 import { missingSlots, orderedPhotos, type PhotoItem } from "../helpers/photoSlots";
 import { NIGERIAN_STATES } from "../helpers/nigerianStates";
 import { FEATURE_OPTIONS } from "../helpers/featureOptions";
@@ -27,15 +28,6 @@ export type SubmitResult = {
   docsFailed: boolean;
   needsReverification: boolean;
 };
-
-const DOC_TYPES = [
-  "Certificate of Occupancy (C of O)",
-  "Deed of assignment",
-  "Survey plan",
-  "Governor's consent",
-  "Letter of authorization from the owner",
-  "Utility bill for the property",
-];
 
 const PHONE = /^\+?[0-9][0-9\s-]{8,15}$/;
 
@@ -70,9 +62,35 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
   const [contactPhone, setContactPhone] = useState(e?.contact_phone ?? profile?.phone ?? "");
   const [titleDoc, setTitleDoc] = useState(e?.title_doc_number ?? "");
   const [docs, setDocs] = useState<PendingDoc[]>([]);
-  const [docType, setDocType] = useState(DOC_TYPES[0]);
+  // Agents can list for a landlord who is not available. The mode is fixed once the listing exists.
+  const canAgentMode = !e && profile?.role === "agent";
+  const [mode, setMode] = useState<"owner" | "agent">(e?.listed_by === "agent" ? "agent" : "owner");
+  const agentMode = mode === "agent";
+  const [landlordName, setLandlordName] = useState<string | null>(null);
+  const [landlordPhone, setLandlordPhone] = useState<string | null>(null);
+  const [docType, setDocType] = useState<string>(DOC_TYPES[0].value);
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  const authorization = useQuery({
+    queryKey: ["listing-authorization", e?.id ?? null],
+    enabled: Boolean(e && user && e.listed_by === "agent"),
+    queryFn: async () => {
+      const token = await getToken();
+      const rows = await supabaseRest<{ landlord_name: string; landlord_phone: string }[]>(
+        `/rest/v1/listing_authorizations?property_id=eq.${e!.id}&select=landlord_name,landlord_phone`,
+        { token },
+      );
+      return rows[0] ?? null;
+    },
+  });
+  const landlordNameValue = landlordName ?? authorization.data?.landlord_name ?? "";
+  const landlordPhoneValue = landlordPhone ?? authorization.data?.landlord_phone ?? "";
+
+  const chooseMode = (m: "owner" | "agent") => {
+    setMode(m);
+    setDocType(m === "agent" ? "authorization_letter" : DOC_TYPES[0].value);
+  };
 
   const existing = useQuery({
     queryKey: ["listing-docs", e?.id ?? null],
@@ -120,7 +138,12 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
     if (photos.length < 1) return "Add your photos using the guide below.";
     const missing = e ? [] : missingSlots(category, photos);
     if (missing.length > 0) return `Add a photo for: ${missing.join(", ")}.`;
-    if (titleDoc.replace(/[^a-zA-Z0-9]/g, "").length < 4) return "Enter the title document number, for example your C of O number.";
+    if (!agentMode && titleDoc.replace(/[^a-zA-Z0-9]/g, "").length < 4) return "Enter the title document number, for example your C of O number.";
+    if (agentMode) {
+      if (landlordNameValue.trim().length < 2) return "Enter the landlord's full name.";
+      if (!PHONE.test(landlordPhoneValue.trim())) return "Enter the landlord's phone number, for example +234 803 000 0000.";
+      if (!e && !docs.some((d) => d.docType === "authorization_letter")) return "Attach the landlord's letter of authorization. It is required for agent listings.";
+    }
     if (!contactName.trim()) return "Enter the contact name.";
     if (!PHONE.test(contactPhone.trim())) return "Enter a valid phone number, for example +234 803 000 0000.";
     if (!e && docs.length < 1) return "Attach at least one ownership or authorization document.";
@@ -130,7 +153,7 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
 
   const friendly = (err: unknown) => {
     const m = err instanceof Error ? err.message : "";
-    if (/DUPLICATE_BLOCKED|RELIST_BLOCKED|TITLE_DOC_REQUIRED/.test(m)) return m.replace(/^[A-Z_]+:\s*/, "");
+    if (/DUPLICATE_BLOCKED|RELIST_BLOCKED|TITLE_DOC_REQUIRED|AGENT_ONLY|AUTH_LETTER_REQUIRED/.test(m)) return m.replace(/^[A-Z_]+:\s*/, "");
     if (/row-level security/i.test(m)) return "Your account can't list properties yet. Switch to an agent or owner account first.";
     if (/violates check constraint/i.test(m)) return "One of the values is outside the allowed range. Please review the form.";
     return m || "Couldn't save the listing. Please try again.";
@@ -164,6 +187,7 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
       contact_name: contactName.trim(),
       contact_phone: contactPhone.trim(),
       title_doc_number: titleDoc.trim(),
+      ...(e ? {} : { listed_by: mode }),
     };
 
     setBusy(true);
@@ -214,6 +238,27 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
       }
 
       let docsFailed = false;
+
+      // The landlord's details are stored privately, apart from the public listing row.
+      if (agentMode) {
+        const auth = { landlord_name: landlordNameValue.trim(), landlord_phone: landlordPhoneValue.trim() };
+        try {
+          if (e) {
+            const done = await supabaseRest<unknown[]>(`/rest/v1/listing_authorizations?property_id=eq.${row.id}&select=property_id`, {
+              method: "PATCH", token, body: auth, prefer: "return=representation",
+            });
+            if (done.length === 0) {
+              await supabaseRest("/rest/v1/listing_authorizations", { method: "POST", token, prefer: "return=minimal", body: { property_id: row.id, ...auth } });
+            }
+          } else {
+            await supabaseRest("/rest/v1/listing_authorizations", { method: "POST", token, prefer: "return=minimal", body: { property_id: row.id, ...auth } });
+          }
+        } catch (err) {
+          docsFailed = true;
+          toast.error(err instanceof Error ? err.message : "The landlord details could not be saved. Edit the listing to add them again.");
+        }
+      }
+
       for (const d of docs) {
         try {
           const up = await storageUpload("document", d.file, user.id, token);
@@ -243,6 +288,26 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
 
   return (
     <form onSubmit={submit} className={styles.form} noValidate>
+      {canAgentMode && (
+        <section className={styles.card}>
+          <h2>Who is this listing for?</h2>
+          <div className={styles.chips} role="radiogroup" aria-label="Listing mode">
+            <button type="button" role="radio" aria-checked={!agentMode} className={`${styles.chip} ${!agentMode ? styles.chipOn : ""}`} onClick={() => chooseMode("owner")}>
+              I own this property
+            </button>
+            <button type="button" role="radio" aria-checked={agentMode} className={`${styles.chip} ${agentMode ? styles.chipOn : ""}`} onClick={() => chooseMode("agent")}>
+              I'm listing for a landlord who isn't available
+            </button>
+          </div>
+          {agentMode && (
+            <p className={styles.note}>
+              Agent listing: we need the landlord's name and phone number (kept private, shown only to you and PrimeNest administrators) and a signed letter of authorization. Without the letter, the listing cannot be approved.
+            </p>
+          )}
+        </section>
+      )}
+      {e && agentMode && <p className={styles.note}>This is an agent listing made on a landlord's behalf.</p>}
+
       <section className={styles.card}>
         <h2>The basics</h2>
         <label className={styles.field}>
@@ -339,7 +404,7 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
         {e && existing.data && existing.data.length > 0 && (
           <ul className={styles.docList}>
             {existing.data.map((d) => (
-              <li key={d.id}><FileText size={16} /> {d.doc_type} <small>uploaded {new Date(d.created_at).toLocaleDateString("en-NG")}</small></li>
+              <li key={d.id}><FileText size={16} /> {docLabel(d.doc_type)} <small>uploaded {new Date(d.created_at).toLocaleDateString("en-NG")}</small></li>
             ))}
           </ul>
         )}
@@ -347,21 +412,33 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
           <ul className={styles.docList}>
             {docs.map((d, i) => (
               <li key={i}>
-                <FileText size={16} /> {d.docType}: {d.file.name}
+                <FileText size={16} /> {docLabel(d.docType)}: {d.file.name}
                 <button type="button" aria-label="Remove document" onClick={() => setDocs((l) => l.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
               </li>
             ))}
           </ul>
         )}
+        {agentMode && (
+          <div className={styles.grid2}>
+            <label className={styles.field}>
+              <span>Landlord's full name</span>
+              <Input value={landlordNameValue} onChange={(ev) => setLandlordName(ev.target.value)} maxLength={80} />
+            </label>
+            <label className={styles.field}>
+              <span>Landlord's phone number</span>
+              <Input value={landlordPhoneValue} onChange={(ev) => setLandlordPhone(ev.target.value)} maxLength={20} inputMode="tel" placeholder="+234 803 000 0000" />
+            </label>
+          </div>
+        )}
         <label className={styles.field}>
-          <span>Title document number (for example your C of O number)</span>
+          <span>{agentMode ? "Title document number (optional if you have it)" : "Title document number (for example your C of O number)"}</span>
           <Input value={titleDoc} onChange={(ev) => setTitleDoc(ev.target.value)} maxLength={80} placeholder="e.g. FCT/ABJ/C of O/2019/12345" />
-          <small>Each title document number can only be used on one active listing. Our team checks it against the documents you attach.</small>
+          <small>Each title document number can only be used on one active listing, except for different flats or units of the same building listed by the same account. Our team checks it against the documents you attach.</small>
         </label>
         <div className={styles.docAdd}>
           <Select value={docType} onValueChange={setDocType}>
             <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>{DOC_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+            <SelectContent>{DOC_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
           </Select>
           <label className={styles.docButton}>
             <Upload size={16} /> Attach file

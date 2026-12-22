@@ -255,6 +255,7 @@ export default function PropertyDetailsPage() {
                       : ""
                   }.`
                 : "This listing has not completed verification yet."}
+              {property.listed_by === "agent" && " Listed by an agent on the owner's behalf, with the owner's written authorization on file."}
             </p>
           </div>
           <span className={styles.regId}>

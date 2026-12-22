@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { docLabel } from "../helpers/docTypes";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BadgeCheck, ExternalLink, FileText, ShieldAlert, XCircle } from "lucide-react";
 import { Button } from "./Button";
@@ -155,7 +156,21 @@ function ReviewDetail({ listing, onClose }: { listing: ListingRow; onClose: () =
   const [checkedDup, setCheckedDup] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const isAgent = listing.listed_by === "agent";
+  const landlord = useQuery({
+    queryKey: ["admin-landlord", listing.id],
+    enabled: isAgent,
+    queryFn: async () => {
+      const token = await getToken();
+      const rows = await supabaseRest<{ landlord_name: string; landlord_phone: string }[]>(
+        `/rest/v1/listing_authorizations?property_id=eq.${listing.id}&select=landlord_name,landlord_phone`,
+        { token },
+      );
+      return rows[0] ?? null;
+    },
+  });
   const docs = ev.docs.data ?? [];
+  const hasLetter = docs.some((d) => d.doc_type === "authorization_letter");
   const dups = ev.dups.data ?? [];
   const checks = ev.photos.data ?? [];
   const near = (m: number | null) => m !== null && m <= 150;
@@ -212,6 +227,20 @@ function ReviewDetail({ listing, onClose }: { listing: ListingRow; onClose: () =
         <Button variant="ghost" size="sm" onClick={onClose}>Close</Button>
       </div>
 
+      {isAgent && (
+        <div>
+          <h4>Agent listing</h4>
+          <p className={styles.muted}>
+            Listed by an agent for a landlord who was not available. Landlord:{" "}
+            {landlord.isLoading ? "loading..." : landlord.data ? `${landlord.data.landlord_name}, ${landlord.data.landlord_phone}` : "no landlord details were saved"}.
+            Call the landlord to confirm before approving.
+          </p>
+          {!ev.docs.isLoading && !hasLetter && (
+            <p className={styles.warn}><ShieldAlert size={16} /> No letter of authorization was uploaded. The database will not allow this listing to be approved without one.</p>
+          )}
+        </div>
+      )}
+
       {flagged && (
         <p className={styles.warn}>
           <ShieldAlert size={16} /> This listing was flagged by the system.
@@ -266,7 +295,7 @@ function ReviewDetail({ listing, onClose }: { listing: ListingRow; onClose: () =
           <ul className={styles.docs}>
             {docs.map((d) => (
               <li key={d.id}>
-                <FileText size={16} /> {d.doc_type} <small>{day(d.created_at)}</small>
+                <FileText size={16} /> {docLabel(d.doc_type)} <small>{day(d.created_at)}</small>
                 <Button variant="outline" size="sm" onClick={() => void openDoc(d.storage_path)}>Open <ExternalLink size={13} /></Button>
               </li>
             ))}

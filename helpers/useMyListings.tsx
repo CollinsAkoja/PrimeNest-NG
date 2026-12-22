@@ -3,7 +3,7 @@ import { useAuth } from "./useAuth";
 import { supabaseRest } from "./supabaseRest";
 import type { PropertyRow } from "./propertyMapper";
 
-export type ListingRow = PropertyRow & { rejection_reason: string | null; title_doc_number?: string | null };
+export type ListingRow = PropertyRow & { rejection_reason: string | null; title_doc_number?: string | null; listed_by?: "owner" | "agent" };
 
 /** Every listing owned by the signed-in agent/owner, whatever its approval state. */
 export function useMyListings() {

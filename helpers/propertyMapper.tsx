@@ -25,6 +25,7 @@ export type PropertyRow = {
   status: "available" | "rented" | "sold" | "withdrawn";
   verification_status: string;
   verified_at: string | null;
+  listed_by?: "owner" | "agent";
   contact_name: string | null;
   contact_phone: string | null;
   view_count: number;
