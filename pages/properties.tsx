@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { LayoutGrid, List, Map as MapIcon, SearchX, SlidersHorizontal } from "lucide-react";
 import { Button } from "../components/Button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/Select";
@@ -192,9 +192,6 @@ export default function PropertiesPage() {
         <div className={styles.bannerInner}>
           <span className={styles.kicker}>Verified listings</span>
           <h1>{HEADING[draft.listing] ?? "All properties in Nigeria"}</h1>
-          <Button asChild variant="outline" shape="pill" size="sm" style={{ marginTop: "var(--spacing-3)" }}>
-            <Link to="/agents">Show available agents</Link>
-          </Button>
         </div>
       </section>
 

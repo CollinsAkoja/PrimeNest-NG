@@ -1,4 +1,5 @@
-import { LocateFixed, RotateCcw, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { LocateFixed, RotateCcw, UserRound, X } from "lucide-react";
 import { Input } from "./Input";
 import { Button } from "./Button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./Select";
@@ -192,6 +193,15 @@ export const SearchFilters = ({ value, onChange, onReset, onUseLocation, locatin
             {locating ? "Finding you…" : "Use my current location"}
           </Button>
         )}
+      </div>
+
+      <div className={styles.field}>
+        <span>Agents</span>
+        <Button asChild variant="outline">
+          <Link to="/agents">
+            <UserRound size={16} /> Show available agents
+          </Link>
+        </Button>
       </div>
     </div>
   );
