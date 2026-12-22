@@ -26,6 +26,7 @@ export type PropertyRow = {
   verification_status: string;
   verified_at: string | null;
   listed_by?: "owner" | "agent";
+  owner_id?: string | null;
   contact_name: string | null;
   contact_phone: string | null;
   view_count: number;

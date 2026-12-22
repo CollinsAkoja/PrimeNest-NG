@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
+import { AgentLink } from "../components/AgentLink";
 import {
   BadgeCheck,
   Bath,
@@ -391,6 +392,7 @@ export default function PropertyDetailsPage() {
                   <small>Listing agent</small>
                 </div>
               </div>
+              <AgentLink ownerId={property.owner_id} />
               <p className={styles.agentPrice}>{priceText}</p>
               <div className={styles.agentActions}>
                 {whatsappHref && (

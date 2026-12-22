@@ -1,0 +1,110 @@
+.page {
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: var(--spacing-6) var(--spacing-4) var(--spacing-16);
+  min-height: 60vh;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  font-size: 0.9rem;
+  margin-bottom: var(--spacing-4);
+}
+
+.back:hover {
+  color: var(--primary);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+  margin-bottom: var(--spacing-3);
+}
+
+.head h1 {
+  font-family: var(--font-family-display);
+  color: var(--primary);
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.avatar {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--font-family-display);
+  font-size: 2.1rem;
+  font-weight: 700;
+}
+
+.company {
+  margin: 2px 0 var(--spacing-2);
+  color: var(--muted-foreground);
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #8a6420;
+  background: var(--gold-soft);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.note {
+  color: var(--muted-foreground);
+  margin: 0 0 var(--spacing-6);
+  line-height: 1.6;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--spacing-3);
+  padding: 2.5rem var(--spacing-4);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 16px;
+  color: var(--accent);
+}
+
+.empty h1 {
+  margin: 0;
+  font-family: var(--font-family-display);
+  color: var(--primary);
+  font-size: 1.5rem;
+}
+
+.empty p {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.error {
+  color: #b03225;
+}
+

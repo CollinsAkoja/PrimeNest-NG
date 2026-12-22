@@ -135,7 +135,7 @@ const CATEGORIES = [
 
 const REASONS = [
   { title: "Verified property listings", text: "Every listing is matched to a unique registration ID, GPS point and ownership paperwork before it goes live.", icon: BadgeCheck },
-  { title: "Trusted agents", text: "Agents are screened and rated by real clients, so you know who you are dealing with.", icon: UserCheck },
+  { title: "Trusted agents", text: "Agents list only with verified documents and, when the owner is away, the owner's written authorization on file.", icon: UserCheck },
   { title: "Transparent pricing", text: "Clear prices, clear payment terms and no hidden agency surprises.", icon: ReceiptText },
   { title: "Secure transactions", text: "Duplicate and already-sold properties are blocked so you never chase a ghost listing.", icon: Lock },
   { title: "Location-based discovery", text: "Search around you, by neighbourhood or on the map, with schools and hospitals nearby.", icon: Compass },
@@ -507,6 +507,11 @@ export default function HomePage() {
                 </div>
               );
             })}
+          </div>
+          <div style={{ display: "flex", justifyContent: "center", marginTop: "var(--spacing-8)" }}>
+            <Button asChild size="lg" shape="pill">
+              <Link to="/agents">Show available agents</Link>
+            </Button>
           </div>
         </div>
       </section>
