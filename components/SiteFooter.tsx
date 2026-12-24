@@ -4,6 +4,7 @@ import { Home, Mail, MapPin, Phone } from "lucide-react";
 import { Input } from "./Input";
 import { Button } from "./Button";
 import { toast } from "../helpers/toast";
+import { SITE_PHONE_DISPLAY, whatsappLink } from "../helpers/siteContact";
 import styles from "./SiteFooter.module.css";
 
 export const SiteFooter = () => {
@@ -37,7 +38,10 @@ export const SiteFooter = () => {
               <MapPin size={15} /> 12 Adetokunbo Ademola Cres, Wuse II, Abuja
             </span>
             <span>
-              <Phone size={15} /> +234 800 000 0000
+              <Phone size={15} />{" "}
+              <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>
+                {SITE_PHONE_DISPLAY} (WhatsApp)
+              </a>
             </span>
             <span>
               <Mail size={15} /> hello@primenest.ng

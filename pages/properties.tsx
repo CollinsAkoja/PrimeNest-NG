@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { LayoutGrid, List, Map as MapIcon, SearchX, SlidersHorizontal } from "lucide-react";
 import { Button } from "../components/Button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/Select";
@@ -80,6 +80,16 @@ function serialize(d: Draft): string {
     out.set(k, v);
   });
   return out.toString();
+}
+
+/** Carries the visitor's current search into the "tell us what you're looking for" form. */
+function requestLink(d: Draft): string {
+  const p = new URLSearchParams();
+  if (d.q) p.set("q", d.q);
+  (["listing", "category", "minPrice", "maxPrice", "beds"] as const).forEach((k) => {
+    if (d[k]) p.set(k, d[k]);
+  });
+  return `/request-property?${p.toString()}`;
 }
 
 const HEADING: Record<string, string> = {
@@ -276,6 +286,9 @@ export default function PropertiesPage() {
               <p>Try widening the price range, removing a filter, or searching a nearby area.</p>
               <Button variant="outline" onClick={reset}>
                 Clear all filters
+              </Button>
+              <Button asChild>
+                <Link to={requestLink(draft)}>Tell us what you're looking for</Link>
               </Button>
             </div>
           ) : draft.view === "map" ? (

@@ -241,23 +241,6 @@ const TESTIMONIALS = [
   },
 ];
 
-const PRICE_OPTIONS = {
-  buy: [
-    { value: "any", label: "Any price" },
-    { value: "50000000", label: "Up to ₦50M" },
-    { value: "150000000", label: "Up to ₦150M" },
-    { value: "500000000", label: "Up to ₦500M" },
-    { value: "1000000000", label: "Up to ₦1B" },
-  ],
-  rent: [
-    { value: "any", label: "Any price" },
-    { value: "2000000", label: "Up to ₦2M / yr" },
-    { value: "5000000", label: "Up to ₦5M / yr" },
-    { value: "15000000", label: "Up to ₦15M / yr" },
-    { value: "50000000", label: "Up to ₦50M / yr" },
-  ],
-};
-
 export default function HomePage() {
   const navigate = useNavigate();
   const reveal = useScrollReveal();
@@ -266,7 +249,7 @@ export default function HomePage() {
   const [mode, setMode] = useState<"buy" | "rent">("buy");
   const [location, setLocation] = useState("");
   const [type, setType] = useState("any");
-  const [price, setPrice] = useState("any");
+  const [price, setPrice] = useState("");
   const [beds, setBeds] = useState("any");
   const [activeCity, setActiveCity] = useState(LOCATIONS[0].city);
 
@@ -278,7 +261,7 @@ export default function HomePage() {
     params.set("listing", mode);
     if (location.trim()) params.set("q", location.trim());
     if (type !== "any") params.set("category", type);
-    if (price !== "any") params.set("maxPrice", price);
+    if (price) params.set("maxPrice", price);
     if (beds !== "any") params.set("beds", beds);
     navigate(`/properties?${params.toString()}`);
   };
@@ -315,7 +298,7 @@ export default function HomePage() {
                 className={`${styles.modeButton} ${mode === "buy" ? styles.modeActive : ""}`}
                 onClick={() => {
                   setMode("buy");
-                  setPrice("any");
+                  setPrice("");
                 }}
               >
                 Buy
@@ -327,7 +310,7 @@ export default function HomePage() {
                 className={`${styles.modeButton} ${mode === "rent" ? styles.modeActive : ""}`}
                 onClick={() => {
                   setMode("rent");
-                  setPrice("any");
+                  setPrice("");
                 }}
               >
                 Rent
@@ -364,21 +347,15 @@ export default function HomePage() {
                 </Select>
               </div>
 
-              <div className={styles.field}>
-                <span>Price range</span>
-                <Select value={price} onValueChange={setPrice}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Any price" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PRICE_OPTIONS[mode].map((o) => (
-                      <SelectItem key={o.value} value={o.value}>
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <label className={styles.field}>
+                <span>{mode === "rent" ? "Your budget (₦ per year)" : "Your budget (₦)"}</span>
+                <Input
+                  value={price ? Number(price).toLocaleString("en-NG") : ""}
+                  onChange={(e) => setPrice(e.target.value.replace(/\D/g, "").slice(0, 13))}
+                  inputMode="numeric"
+                  placeholder={mode === "rent" ? "e.g. 3,000,000" : "e.g. 150,000,000"}
+                />
+              </label>
 
               <div className={styles.field}>
                 <span>Bedrooms</span>
@@ -403,6 +380,14 @@ export default function HomePage() {
               </Button>
             </div>
           </form>
+          <p style={{ margin: "var(--spacing-3) 0 0", textAlign: "center" }}>
+            <Link
+              to={`/request-property?listing=${mode}${price ? `&maxPrice=${price}` : ""}${location.trim() ? `&q=${encodeURIComponent(location.trim())}` : ""}`}
+              style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 3, fontWeight: 600 }}
+            >
+              Can't find it? Tell us your budget and what you need
+            </Link>
+          </p>
         </div>
       </section>
 

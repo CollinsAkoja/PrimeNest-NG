@@ -28,6 +28,11 @@ const LISTING_OPTIONS: { value: Filters["listing"]; label: string }[] = [
 
 export const SearchFilters = ({ value, onChange, onReset, onUseLocation, locating, className }: Props) => {
   const hasLocation = value.lat !== "" && value.lng !== "";
+  const requestParams = new URLSearchParams();
+  if (value.q) requestParams.set("q", value.q);
+  (["listing", "category", "minPrice", "maxPrice", "beds"] as const).forEach((k) => {
+    if (value[k]) requestParams.set(k, value[k]);
+  });
 
   return (
     <div className={`${styles.panel} ${className ?? ""}`}>
@@ -201,6 +206,13 @@ export const SearchFilters = ({ value, onChange, onReset, onUseLocation, locatin
           <Link to="/agents">
             <UserRound size={16} /> Show available agents
           </Link>
+        </Button>
+      </div>
+
+      <div className={styles.field}>
+        <span>Can't find it?</span>
+        <Button asChild variant="outline">
+          <Link to={`/request-property?${requestParams.toString()}`}>Tell us your budget</Link>
         </Button>
       </div>
     </div>

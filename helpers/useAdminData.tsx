@@ -146,6 +146,26 @@ export function useAdminContactMessages(enabled: boolean) {
   return useAdminQuery<ContactMessage[]>(["contact-messages"], "/rest/v1/contact_messages?select=*&order=created_at.desc&limit=200", enabled);
 }
 
+export type PropertyRequest = {
+  id: string;
+  want: string;
+  category: string | null;
+  location: string;
+  budget_min: number | string | null;
+  budget_max: number | string;
+  bedrooms: number | null;
+  note: string | null;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  status: string;
+  created_at: string;
+};
+
+export function useAdminPropertyRequests(enabled: boolean) {
+  return useAdminQuery<PropertyRequest[]>(["property-requests"], "/rest/v1/property_requests?select=*&order=created_at.desc&limit=200", enabled);
+}
+
 export function useAdminActivity(enabled: boolean) {
   return useAdminQuery<ActivityLog[]>(["activity"], "/rest/v1/activity_logs?select=*&order=created_at.desc&limit=150", enabled);
 }

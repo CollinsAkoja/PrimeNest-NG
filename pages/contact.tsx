@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { CheckCircle2, Send } from "lucide-react";
+import { CheckCircle2, MessageCircle, Send } from "lucide-react";
+import { SITE_PHONE_DISPLAY, whatsappLink } from "../helpers/siteContact";
 import { Button } from "../components/Button";
 import { Input } from "../components/Input";
 import { Textarea } from "../components/Textarea";
@@ -71,6 +72,11 @@ export default function ContactPage() {
         <h1>Contact us</h1>
         <p>Questions about a listing, your verification, or your data? Send us a message and the team will read it.</p>
       </header>
+
+      <a className={styles.whatsapp} href={whatsappLink("Hello PrimeNest, I have a question.")} target="_blank" rel="noopener noreferrer">
+        <MessageCircle size={20} />
+        <span><strong>Prefer WhatsApp?</strong> Chat with us on {SITE_PHONE_DISPLAY}</span>
+      </a>
 
       {sent ? (
         <div className={styles.done}>
