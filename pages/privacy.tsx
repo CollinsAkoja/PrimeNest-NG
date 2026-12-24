@@ -5,7 +5,7 @@ export default function PrivacyPage() {
     <InfoPage
       title="Privacy policy"
       intro="This policy explains what personal information PrimeNest collects, why, who can see it, and the choices you have."
-      updated="21 December 2026"
+      updated="24 December 2026"
       sections={[
         {
           heading: "What we collect",
@@ -15,6 +15,7 @@ export default function PrivacyPage() {
             "Documents: ownership or authorization documents you upload for verification.",
             "Your activity: favourites, inquiries, inspection requests, complaints and reports you send.",
             "Messages you send through our contact form.",
+            "Property requests you send: your budget, preferred area and property needs, your name, and the phone number or email you give us. Only the PrimeNest team can see them.",
             "Basic technical data needed to run the site, such as how many times a listing was viewed.",
           ],
         },
@@ -25,6 +26,7 @@ export default function PrivacyPage() {
             "To verify listings and prevent fraud and duplicate or fake listings.",
             "To pass your inquiries and inspection requests to the person who listed the property.",
             "To respond to your messages and reports and to keep the platform safe.",
+            "To look for a property that fits a request you send and to contact you about it, using the consent you give when you send it.",
           ],
         },
         {

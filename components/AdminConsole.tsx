@@ -19,6 +19,7 @@ import {
   useAdminActivity,
   useAdminComplaints,
   useAdminContactMessages,
+  useAdminPropertyRequests,
   useAdminListings,
   useAdminOverview,
   useAdminProfiles,
@@ -370,6 +371,7 @@ function Reports() {
   const reports = useAdminReports(true);
   const complaints = useAdminComplaints(true);
   const contacts = useAdminContactMessages(true);
+  const requests = useAdminPropertyRequests(true);
   const { run } = useAdminActions();
   return (
     <div className={styles.stack}>
@@ -392,6 +394,37 @@ function Reports() {
                 </Select>
               </li>
             ))}
+          </ul>
+        )}
+      </section>
+      <section className={styles.card}>
+        <h3>Property requests</h3>
+        {requests.isLoading ? <Skeleton style={{ height: 80 }} /> : (requests.data ?? []).length === 0 ? <p className={styles.muted}>No requests yet.</p> : (
+          <ul className={styles.rows}>
+            {(requests.data ?? []).map((q) => {
+              const digits = (q.phone ?? "").replace(/\D/g, "");
+              const wa = digits.startsWith("0") ? `234${digits.slice(1)}` : digits;
+              return (
+                <li key={q.id} className={styles.row}>
+                  <div className={styles.rowMain}>
+                    <strong>{q.want} · {q.category ?? "any type"} · {q.location}</strong>
+                    <span>
+                      Budget {q.budget_min ? `${formatNaira(Number(q.budget_min))} to ` : "up to "}{formatNaira(Number(q.budget_max))}
+                      {q.bedrooms ? ` · ${q.bedrooms}+ bedrooms` : ""}
+                    </span>
+                    {q.note && <span>{q.note}</span>}
+                    <span className={styles.muted}>{q.name}{q.phone ? ` · ${q.phone}` : ""}{q.email ? ` · ${q.email}` : ""} · {day(q.created_at)}</span>
+                    {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer">Message {q.name} on WhatsApp</a>}
+                  </div>
+                  <Select value={q.status} onValueChange={(v) => void run(`/rest/v1/property_requests?id=eq.${q.id}`, { status: v }, "Request updated.")}>
+                    <SelectTrigger className={styles.smallSelect}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {["new", "contacted", "closed"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
