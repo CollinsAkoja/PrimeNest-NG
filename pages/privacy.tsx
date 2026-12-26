@@ -5,13 +5,15 @@ export default function PrivacyPage() {
     <InfoPage
       title="Privacy policy"
       intro="This policy explains what personal information PrimeNest collects, why, who can see it, and the choices you have."
-      updated="24 December 2026"
+      updated="26 December 2026"
       sections={[
         {
           heading: "What we collect",
           items: [
             "Account details: your name, email address, phone number (optional), company (optional) and the role you choose (user, agent or owner).",
             "Listing details if you list a property: the description, price, address, map location, photos, contact name and phone number you provide, and the title document number.",
+            "Photo file information: when you upload a photo, your browser reads the location, date, camera and any AI-tool or editing-app marker stored inside the original file before it is shrunk, and sends that result with the photo so our team can check the photos are genuine. We do not keep the original file.",
+            "Business details for hotels and event halls: the registered business name and CAC number you provide. Only you and the PrimeNest team can see them.",
             "Documents: ownership or authorization documents you upload for verification.",
             "Your activity: favourites, inquiries, inspection requests, complaints and reports you send.",
             "Messages you send through our contact form.",

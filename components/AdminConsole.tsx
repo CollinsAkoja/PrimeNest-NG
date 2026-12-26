@@ -22,6 +22,7 @@ import {
   useAdminPropertyRequests,
   useAdminListings,
   useAdminOverview,
+  useAdminPhotoFlags,
   useAdminProfiles,
   useAdminReports,
   useListingEvidence,
@@ -53,6 +54,15 @@ const VERIFY_LABEL: Record<string, string> = {
 };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
+
+const FLAG_TEXT: Record<string, string> = {
+  ai_marker: "AI-generation marker in the file",
+  ai_software: "AI tool named in the file",
+  c2pa: "Content Credentials present",
+  editing_software: "Edited with an app",
+  generator_size: "Typical AI image size and no camera data",
+};
+const STRONG_FLAGS = ["ai_marker", "ai_software"];
 
 function useAdminActions() {
   const { user, getToken } = useAuth();
@@ -155,6 +165,7 @@ function ReviewDetail({ listing, onClose }: { listing: ListingRow; onClose: () =
   const [note, setNote] = useState("");
   const [checkedDocs, setCheckedDocs] = useState(false);
   const [checkedDup, setCheckedDup] = useState(false);
+  const [checkedPhotos, setCheckedPhotos] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const isAgent = listing.listed_by === "agent";
@@ -190,6 +201,8 @@ function ReviewDetail({ listing, onClose }: { listing: ListingRow; onClose: () =
   const checks = ev.photos.data ?? [];
   const near = (m: number | null) => m !== null && m <= 150;
   const onSite = checks.filter((c) => near(c.device_distance_m) || near(c.exif_distance_m)).length;
+  const strongCount = checks.filter((c) => (c.meta_flags ?? []).some((f) => STRONG_FLAGS.includes(f))).length;
+  const noteFlags = checks.filter((c) => (c.meta_flags ?? []).length > 0);
   const flagged = listing.verification_status === "flagged_duplicate" || dups.length > 0;
 
   const openDoc = async (path: string) => {
@@ -213,6 +226,7 @@ function ReviewDetail({ listing, onClose }: { listing: ListingRow; onClose: () =
   const approve = async () => {
     if (docs.length > 0 && !checkedDocs) return toast.error("Confirm that you have reviewed the ownership documents.");
     if (flagged && !checkedDup) return toast.error("Confirm that this is not a duplicate of the matched listing.");
+    if (strongCount > 0 && !checkedPhotos) return toast.error("Confirm that you opened the photos that carry AI markers and they show the real property.");
     setBusy(true);
     const ok = await run(`/rest/v1/properties?id=eq.${listing.id}`, { verification_status: "verified", rejection_reason: null }, "Listing approved and now public.");
     if (ok && flagged) await resolveDuplicates("dismissed", note.trim() || "Checked by admin: not a duplicate.");
@@ -320,6 +334,37 @@ function ReviewDetail({ listing, onClose }: { listing: ListingRow; onClose: () =
       </div>
 
       <div>
+        <h4>Photo authenticity checks</h4>
+        {ev.photos.isLoading ? <Skeleton style={{ height: 40 }} /> : noteFlags.length === 0 ? (
+          <p className={styles.muted}>
+            No AI-tool or editing markers were reported for these photos. That proves little, because the information can be removed before upload. Compare the photos with the map pin and the location checks above.
+          </p>
+        ) : (
+          <>
+            {strongCount > 0 && (
+              <p className={styles.warn}>
+                <ShieldAlert size={16} /> {strongCount} photo{strongCount === 1 ? "" : "s"} carry a marker of AI generation or an AI tool. Open each one and check that it really shows this property before approving.
+              </p>
+            )}
+            <ul className={styles.docs}>
+              {noteFlags.map((c) => (
+                <li key={c.id}>
+                  <a href={c.url} target="_blank" rel="noopener noreferrer"><img src={c.url} alt="" className={styles.thumb} /></a>
+                  <span>
+                    {c.slot.replace(/_/g, " ")}: {(c.meta_flags ?? []).map((f) => FLAG_TEXT[f] ?? f).join("; ")}
+                    {c.meta_software ? ` (${c.meta_software})` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className={styles.muted}>
+              Editing apps are common for honest touch-ups such as brightness, and Content Credentials can also come from genuine cameras. Treat these as reasons to look closely, not proof.
+            </p>
+          </>
+        )}
+      </div>
+
+      <div>
         <h4>Ownership documents</h4>
         {ev.docs.isLoading ? <Skeleton style={{ height: 40 }} /> : docs.length === 0 ? (
           <p className={styles.muted}>No documents were uploaded.</p>
@@ -339,6 +384,9 @@ function ReviewDetail({ listing, onClose }: { listing: ListingRow; onClose: () =
       <div className={styles.decide}>
         {docs.length > 0 && (
           <label className={styles.check}><input type="checkbox" checked={checkedDocs} onChange={(e) => setCheckedDocs(e.target.checked)} /> I have reviewed the ownership documents.</label>
+        )}
+        {strongCount > 0 && (
+          <label className={styles.check}><input type="checkbox" checked={checkedPhotos} onChange={(e) => setCheckedPhotos(e.target.checked)} /> I opened the photos with AI markers and I am satisfied they show the real property.</label>
         )}
         {flagged && (
           <label className={styles.check}><input type="checkbox" checked={checkedDup} onChange={(e) => setCheckedDup(e.target.checked)} /> I checked and this is not a duplicate of the listing above.</label>
@@ -369,6 +417,8 @@ function Queue() {
     [all.data],
   );
   const open = rows.find((r) => r.id === openId) ?? null;
+  const flags = useAdminPhotoFlags(true);
+  const flagMap = useMemo(() => new Map((flags.data ?? []).map((f) => [f.property_id, f] as const)), [flags.data]);
 
   if (all.isLoading) return <Skeleton style={{ height: 220, borderRadius: 16 }} />;
   if (all.isError) return <p className={styles.error}>Couldn't load the queue. Make sure you are signed in as an administrator.</p>;
@@ -387,6 +437,7 @@ function Queue() {
                 <span className={styles.muted}>{l.registration_id} · {l.address}, {l.city} · submitted {day(l.created_at)}</span>
               </div>
               <span className={`${styles.pill} ${l.verification_status === "flagged_duplicate" ? styles.bad : styles.wait}`}>{VERIFY_LABEL[l.verification_status]}</span>
+              {(flagMap.get(l.id)?.strong_flags ?? 0) > 0 && <span className={`${styles.pill} ${styles.bad}`}>AI marker in photos</span>}
               <Button size="sm" variant="outline" onClick={() => setOpenId(l.id)}>Review</Button>
             </li>
           ))}

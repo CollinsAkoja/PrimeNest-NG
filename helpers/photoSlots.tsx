@@ -6,6 +6,8 @@ export type PhotoItem = {
   exifLat?: number | null;
   exifLng?: number | null;
   takenAt?: string | null;
+  metaFlags?: string[];
+  metaSoftware?: string | null;
   devLat?: number | null;
   devLng?: number | null;
   devAcc?: number | null;

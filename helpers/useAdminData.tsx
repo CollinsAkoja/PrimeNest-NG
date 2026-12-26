@@ -81,6 +81,8 @@ export type PhotoCheck = {
   device_distance_m: number | null;
   device_accuracy_m: number | null;
   exif_taken_at: string | null;
+  meta_flags: string[];
+  meta_software: string | null;
 };
 
 function useAdminQuery<T>(key: unknown[], path: string | null, enabled: boolean) {
@@ -162,6 +164,13 @@ export type PropertyRequest = {
   created_at: string;
 };
 
+export type PhotoFlagCount = { property_id: string; strong_flags: number; any_flags: number; photos: number };
+
+/** How many photos per listing carry AI or editing markers (admin_photo_flags view: admins see all, listers only their own). */
+export function useAdminPhotoFlags(enabled: boolean) {
+  return useAdminQuery<PhotoFlagCount[]>(["photo-flags"], "/rest/v1/admin_photo_flags?select=property_id,strong_flags,any_flags,photos", enabled);
+}
+
 export function useAdminPropertyRequests(enabled: boolean) {
   return useAdminQuery<PropertyRequest[]>(["property-requests"], "/rest/v1/property_requests?select=*&order=created_at.desc&limit=200", enabled);
 }
@@ -194,7 +203,7 @@ export function useListingEvidence(propertyId: string | null) {
   );
   const photos = useAdminQuery<PhotoCheck[]>(
     ["photo-checks", propertyId],
-    propertyId ? `/rest/v1/property_photos?property_id=eq.${propertyId}&select=id,url,slot,exif_distance_m,device_distance_m,device_accuracy_m,exif_taken_at&order=created_at.asc` : null,
+    propertyId ? `/rest/v1/property_photos?property_id=eq.${propertyId}&select=id,url,slot,exif_distance_m,device_distance_m,device_accuracy_m,exif_taken_at,meta_flags,meta_software&order=created_at.asc` : null,
     Boolean(propertyId),
   );
   return { docs, dups, matches, matchedDocs, photos };

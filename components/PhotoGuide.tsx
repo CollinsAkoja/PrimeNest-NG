@@ -58,6 +58,8 @@ export const PhotoGuide = ({ category, photos, setPhotos, setUploading }: Props)
           exifLat: prep.exifLat,
           exifLng: prep.exifLng,
           takenAt: prep.takenAt,
+          metaFlags: prep.metaFlags,
+          metaSoftware: prep.metaSoftware,
           devLat: pos?.lat ?? null,
           devLng: pos?.lng ?? null,
           devAcc: pos?.acc ?? null,

@@ -281,6 +281,7 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
             body: fresh.map((p) => ({
               property_id: row.id, url: p.url, slot: p.slot,
               exif_lat: p.exifLat ?? null, exif_lng: p.exifLng ?? null, exif_taken_at: p.takenAt ?? null,
+              meta_flags: p.metaFlags ?? [], meta_software: p.metaSoftware ?? null,
               device_lat: p.devLat ?? null, device_lng: p.devLng ?? null, device_accuracy_m: p.devAcc ?? null,
             })),
           });

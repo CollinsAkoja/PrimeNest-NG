@@ -1,4 +1,5 @@
 import exifr from "exifr";
+import { scanPhotoMetadata } from "./photoMetadata";
 import { fingerprintImage, MIN_PHOTO_HEIGHT, MIN_PHOTO_WIDTH, type ImageFingerprint } from "./imageFingerprint";
 
 export type PreparedPhoto = {
@@ -7,6 +8,8 @@ export type PreparedPhoto = {
   exifLat: number | null;
   exifLng: number | null;
   takenAt: string | null;
+  metaFlags: string[];
+  metaSoftware: string | null;
 };
 
 const MAX_SIDE = 2000;
@@ -41,8 +44,12 @@ export async function preparePhoto(original: File): Promise<PreparedPhoto> {
   let exifLat: number | null = null;
   let exifLng: number | null = null;
   let takenAt: string | null = null;
+  let hasCamera = false;
+  let exifSoftware: string | null = null;
   try {
-    const tags = await exifr.parse(original, { gps: true, pick: ["DateTimeOriginal"] });
+    const tags = await exifr.parse(original, { gps: true, pick: ["DateTimeOriginal", "Make", "Model", "Software"] });
+    hasCamera = Boolean(tags?.Make || tags?.Model);
+    exifSoftware = typeof tags?.Software === "string" ? tags.Software.slice(0, 200) : null;
     if (tags && Number.isFinite(tags.latitude) && Number.isFinite(tags.longitude)) {
       exifLat = Number(tags.latitude);
       exifLng = Number(tags.longitude);
@@ -62,12 +69,14 @@ export async function preparePhoto(original: File): Promise<PreparedPhoto> {
     if (bitmap.width < MIN_PHOTO_WIDTH || bitmap.height < MIN_PHOTO_HEIGHT) {
       throw new Error(`"${original.name}" is too small (${bitmap.width}x${bitmap.height}). Use a photo of at least ${MIN_PHOTO_WIDTH}x${MIN_PHOTO_HEIGHT}.`);
     }
+    // Read the original's hidden markers now: the shrunken copy below no longer has them.
+    const meta = await scanPhotoMetadata(original, { hasCamera, software: exifSoftware, width: bitmap.width, height: bitmap.height });
     let blob = await toJpeg(bitmap, 0.85);
     if (blob.size > MAX_BYTES) blob = await toJpeg(bitmap, 0.7);
     if (blob.size > MAX_BYTES) throw new Error(`"${original.name}" is still too large after shrinking. Try a smaller photo.`);
     const file = new File([blob], `photo-${Date.now()}.jpg`, { type: "image/jpeg" });
     const print = await fingerprintImage(file);
-    return { file, print, exifLat, exifLng, takenAt };
+    return { file, print, exifLat, exifLng, takenAt, metaFlags: meta.flags, metaSoftware: meta.software };
   } finally {
     bitmap.close();
   }

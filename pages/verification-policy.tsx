@@ -14,7 +14,7 @@ export default function VerificationPolicyPage() {
             "Location: the pin on the map must match the address and be inside Nigeria.",
             "Hotel rooms and event halls: instead of a title deed we check the registered business name, the CAC registration number and a business licence or permit. The business name and CAC number are private to you and our administrators.",
             "Duplicates: the address, map pin, title document number and photos are compared with listings already on the platform.",
-            "Photos: they must be of the property and large enough to be useful. We reject listings that use photos taken from other listings.",
+            "Photos: they must be of the property and large enough to be useful. We reject listings that use photos taken from other listings. When you upload a photo, your browser reads the information stored inside the original file, such as its location and date and any mark left by an AI image tool or an editing app, and sends the result to us so a reviewer can look more closely. A flag is never an automatic rejection: normal touch-ups such as brightening are fine, but AI-generated or materially altered photos that misrepresent the property are rejected. This check cannot catch photos whose information was removed, so reviewers also compare photos with the map location.",
             "Contact details: the contact name and phone number must be provided.",
           ],
         },
