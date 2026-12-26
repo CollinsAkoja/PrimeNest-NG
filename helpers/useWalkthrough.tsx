@@ -11,6 +11,17 @@ const SLOT_LABEL: Record<string, string> = {
   land_road: "From the road",
   land_far_end: "Far end",
   land_boundary: "Boundary",
+  hotel_exterior: "Hotel exterior",
+  hotel_corridor: "Corridor and door",
+  hotel_bed: "Bed area",
+  hotel_bathroom: "Bathroom",
+  hotel_view: "Window view",
+  hall_exterior: "Hall exterior",
+  hall_entrance_view: "From the entrance",
+  hall_stage_view: "From the stage",
+  hall_stage: "Stage",
+  hall_parking: "Parking",
+  hall_facilities: "Restrooms and kitchen",
   other: "More photos",
 };
 

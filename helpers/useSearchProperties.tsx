@@ -4,7 +4,7 @@ import type { PropertyRow } from "./propertyMapper";
 
 export type SearchFilters = {
   q: string;
-  listing: "" | "buy" | "rent" | "shortlet";
+  listing: "" | "buy" | "rent" | "shortlet" | "event";
   category: string;
   minPrice: string;
   maxPrice: string;

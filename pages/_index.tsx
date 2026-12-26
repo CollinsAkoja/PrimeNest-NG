@@ -19,6 +19,8 @@ import {
   Trees,
   UserCheck,
   BedDouble,
+  Hotel,
+  PartyPopper,
 } from "lucide-react";
 import { Button } from "../components/Button";
 import { Input } from "../components/Input";
@@ -131,6 +133,8 @@ const CATEGORIES = [
   { label: "Commercial Properties", count: "740+", icon: Store, key: "commercial" },
   { label: "Land and Plots", count: "1,950+", icon: Trees, key: "land" },
   { label: "Shortlet Apartments", count: "520+", icon: BedDouble, key: "shortlet" },
+  { label: "Hotel Rooms", sub: "Verified rooms, priced per night", icon: Hotel, key: "hotel_room" },
+  { label: "Event Halls", sub: "Weddings, meetings and parties", icon: PartyPopper, key: "event_hall" },
 ];
 
 const REASONS = [
@@ -258,7 +262,8 @@ export default function HomePage() {
   const onSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
-    params.set("listing", mode);
+    // Hotel rooms and event halls have their own listing types, so the Buy/Rent tab does not apply to them.
+    if (type !== "hotel_room" && type !== "event_hall") params.set("listing", mode);
     if (location.trim()) params.set("q", location.trim());
     if (type !== "any") params.set("category", type);
     if (price) params.set("maxPrice", price);
@@ -343,6 +348,8 @@ export default function HomePage() {
                     <SelectItem value="apartment">Apartments</SelectItem>
                     <SelectItem value="commercial">Commercial</SelectItem>
                     <SelectItem value="land">Land and Plots</SelectItem>
+                    <SelectItem value="hotel_room">Hotel rooms</SelectItem>
+                    <SelectItem value="event_hall">Event halls</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -461,7 +468,7 @@ export default function HomePage() {
                   </span>
                   <span className={styles.categoryLabel}>{c.label}</span>
                   <span className={styles.categoryCount}>
-                    <CountUp text={c.count} /> listings
+                    {c.count ? <><CountUp text={c.count} /> listings</> : c.sub}
                   </span>
                   <ArrowRight size={18} className={styles.categoryArrow} />
                 </Link>

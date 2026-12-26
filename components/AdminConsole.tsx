@@ -172,6 +172,20 @@ function ReviewDetail({ listing, onClose }: { listing: ListingRow; onClose: () =
   });
   const docs = ev.docs.data ?? [];
   const hasLetter = docs.some((d) => d.doc_type === "authorization_letter");
+  const hasLicence = docs.some((d) => d.doc_type === "business_licence");
+  const isBusiness = listing.category === "hotel_room" || listing.category === "event_hall";
+  const business = useQuery({
+    queryKey: ["admin-business", listing.id],
+    enabled: isBusiness,
+    queryFn: async () => {
+      const token = await getToken();
+      const rows = await supabaseRest<{ business_name: string; cac_number: string }[]>(
+        `/rest/v1/listing_business_details?property_id=eq.${listing.id}&select=business_name,cac_number`,
+        { token },
+      );
+      return rows[0] ?? null;
+    },
+  });
   const dups = ev.dups.data ?? [];
   const checks = ev.photos.data ?? [];
   const near = (m: number | null) => m !== null && m <= 150;
@@ -238,6 +252,23 @@ function ReviewDetail({ listing, onClose }: { listing: ListingRow; onClose: () =
           </p>
           {!ev.docs.isLoading && !hasLetter && (
             <p className={styles.warn}><ShieldAlert size={16} /> No letter of authorization was uploaded. The database will not allow this listing to be approved without one.</p>
+          )}
+        </div>
+      )}
+
+      {isBusiness && (
+        <div>
+          <h4>{listing.category === "hotel_room" ? "Hotel room" : "Event hall"}: business details</h4>
+          <p className={styles.muted}>
+            Business name: {business.isLoading ? "loading..." : business.data?.business_name ?? "not provided"}. CAC number:{" "}
+            {business.isLoading ? "loading..." : business.data?.cac_number ?? "not provided"}. Capacity: {listing.capacity ?? "not stated"} guests.
+            Check the CAC number on the CAC public search and compare it with the business licence before approving.
+          </p>
+          {!business.isLoading && !business.data && (
+            <p className={styles.warn}><ShieldAlert size={16} /> No business name or CAC number was saved. The database will not allow this listing to be approved without them.</p>
+          )}
+          {!ev.docs.isLoading && !hasLicence && (
+            <p className={styles.warn}><ShieldAlert size={16} /> No business licence was uploaded. The database will not allow this listing to be approved without one.</p>
           )}
         </div>
       )}

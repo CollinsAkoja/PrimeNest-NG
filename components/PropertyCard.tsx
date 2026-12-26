@@ -9,6 +9,7 @@ import {
   Heart,
   MapPin,
   Ruler,
+  Users,
 } from "lucide-react";
 import { Button } from "./Button";
 import { formatNaira } from "../helpers/formatNaira";
@@ -21,7 +22,9 @@ export type PropertySummary = {
   title: string;
   location: string;
   price: number;
-  listingType: "buy" | "rent" | "shortlet";
+  listingType: "buy" | "rent" | "shortlet" | "event";
+  category?: string;
+  capacity?: number | null;
   bedrooms: number;
   bathrooms: number;
   sizeSqm: number;
@@ -33,12 +36,14 @@ const STATUS_LABEL: Record<PropertySummary["listingType"], string> = {
   buy: "For Sale",
   rent: "For Rent",
   shortlet: "Shortlet",
+  event: "Event hall",
 };
 
 const PRICE_SUFFIX: Record<PropertySummary["listingType"], string> = {
   buy: "",
   rent: " / year",
   shortlet: " / night",
+  event: " / event",
 };
 
 export const PropertyCard = ({
@@ -78,7 +83,7 @@ export const PropertyCard = ({
               property.listingType === "buy" ? styles.statusSale : ""
             }`}
           >
-            {STATUS_LABEL[property.listingType]}
+            {property.category === "hotel_room" ? "Hotel room" : STATUS_LABEL[property.listingType]}
           </span>
           <button
             type="button"
@@ -145,14 +150,23 @@ export const PropertyCard = ({
         </p>
 
         <div className={styles.specs}>
-          <span>
-            <BedDouble size={16} />
-            {property.bedrooms === 0 ? "Studio" : `${property.bedrooms} Beds`}
-          </span>
-          <span>
-            <Bath size={16} />
-            {property.bathrooms} Baths
-          </span>
+          {property.category === "event_hall" ? (
+            <span>
+              <Users size={16} />
+              {property.capacity ? `Up to ${property.capacity.toLocaleString("en-NG")} guests` : "Event hall"}
+            </span>
+          ) : (
+            <>
+              <span>
+                <BedDouble size={16} />
+                {property.bedrooms === 0 ? "Studio" : `${property.bedrooms} Beds`}
+              </span>
+              <span>
+                <Bath size={16} />
+                {property.bathrooms} Baths
+              </span>
+            </>
+          )}
           <span>
             <Ruler size={16} />
             {property.sizeSqm.toLocaleString("en-NG")} sqm

@@ -15,8 +15,8 @@ import styles from "./request-property.module.css";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE = /^\+?[0-9][0-9\s-]{8,15}$/;
 
-const WANT_LABEL: Record<string, string> = { buy: "Buy", rent: "Rent", shortlet: "Shortlet" };
-const BUDGET_LABEL: Record<string, string> = { buy: "Budget (₦)", rent: "Budget per year (₦)", shortlet: "Budget per night (₦)" };
+const WANT_LABEL: Record<string, string> = { buy: "Buy", rent: "Rent", shortlet: "Shortlet", event: "Hire an event hall" };
+const BUDGET_LABEL: Record<string, string> = { buy: "Budget (₦)", rent: "Budget per year (₦)", shortlet: "Budget per night (₦)", event: "Budget per event (₦)" };
 
 const digits = (s: string) => s.replace(/\D/g, "").slice(0, 13);
 const money = (s: string) => (s ? Number(s).toLocaleString("en-NG") : "");

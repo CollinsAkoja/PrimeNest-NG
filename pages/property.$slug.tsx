@@ -24,6 +24,7 @@ import {
   ShieldAlert,
   ShoppingBag,
   CalendarCheck,
+  Users,
 } from "lucide-react";
 import { Button } from "../components/Button";
 import { Skeleton } from "../components/Skeleton";
@@ -52,12 +53,15 @@ const FACILITY_META: Record<Facility["kind"], { label: string; icon: typeof Grad
 
 const formatDistance = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
 
-function PaymentNote({ listing }: { listing: "buy" | "rent" | "shortlet" }) {
+function PaymentNote({ listing }: { listing: "buy" | "rent" | "shortlet" | "event" }) {
   if (listing === "buy") {
     return <>Payment terms, including any instalment plan, are agreed with the agent and written into the sale agreement.</>;
   }
   if (listing === "rent") {
     return <>Rent is quoted per year. Any agency, legal or caution fees are confirmed by the agent in writing before you pay.</>;
+  }
+  if (listing === "event") {
+    return <>The price is per event. Any deposit, cleaning, power or damage charges are confirmed by the agent in writing before you pay.</>;
   }
   return <>The rate is per night. Cleaning or caution fees, if any, are confirmed before you book.</>;
 }
@@ -182,8 +186,11 @@ export default function PropertyDetailsPage() {
   }).replace(/</g, "\\u003c");
 
   const specs = [
-    { icon: BedDouble, label: "Bedrooms", value: property.bedrooms === 0 ? "Studio" : String(property.bedrooms) },
-    { icon: Bath, label: "Bathrooms", value: String(property.bathrooms) },
+    ...(property.category === "event_hall"
+      ? [{ icon: Users, label: "Capacity", value: property.capacity ? `${property.capacity.toLocaleString("en-NG")} guests` : "Not stated" }]
+      : [{ icon: BedDouble, label: "Bedrooms", value: property.bedrooms === 0 ? "Studio" : String(property.bedrooms) }]),
+    { icon: Bath, label: property.category === "event_hall" ? "Restrooms" : "Bathrooms", value: String(property.bathrooms) },
+    ...(property.category === "hotel_room" && property.capacity ? [{ icon: Users, label: "Sleeps", value: `${property.capacity} guests` }] : []),
     { icon: Ruler, label: "Size", value: `${Number(property.size_sqm).toLocaleString("en-NG")} sqm` },
     { icon: Building2, label: "Category", value: CATEGORY_LABEL[property.category] },
     { icon: Compass, label: "Listing", value: LISTING_LABEL[property.listing_type] },

@@ -11,11 +11,11 @@ import { useAuth } from "../helpers/useAuth";
 import { supabaseRest } from "../helpers/supabaseRest";
 import { storageUpload } from "../helpers/storageUpload";
 import { PhotoGuide } from "./PhotoGuide";
-import { DOC_TYPES, docLabel } from "../helpers/docTypes";
-import { missingSlots, orderedPhotos, type PhotoItem } from "../helpers/photoSlots";
+import { docLabel, docTypesFor } from "../helpers/docTypes";
+import { missingSlots, orderedPhotos, slotPlan, type PhotoItem } from "../helpers/photoSlots";
 import { NIGERIAN_STATES } from "../helpers/nigerianStates";
 import { FEATURE_OPTIONS } from "../helpers/featureOptions";
-import { CATEGORY_LABEL, LISTING_LABEL } from "../helpers/propertyMapper";
+import { CATEGORY_LABEL, LISTING_LABEL, isBusinessCategory, type PropertyRow } from "../helpers/propertyMapper";
 import type { ListingRow } from "../helpers/useMyListings";
 import styles from "./ListingForm.module.css";
 
@@ -30,6 +30,7 @@ export type SubmitResult = {
 };
 
 const PHONE = /^\+?[0-9][0-9\s-]{8,15}$/;
+const CAC = /^[A-Za-z0-9 /.-]{3,30}$/;
 
 type PendingDoc = { docType: string; file: File };
 
@@ -68,7 +69,16 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
   const agentMode = mode === "agent";
   const [landlordName, setLandlordName] = useState<string | null>(null);
   const [landlordPhone, setLandlordPhone] = useState<string | null>(null);
-  const [docType, setDocType] = useState<string>(DOC_TYPES[0].value);
+  const [docType, setDocType] = useState<string>(docTypesFor(e?.category ?? "residential")[0].value);
+  // Hotel rooms and event halls: guest capacity, plus the business name and CAC number (kept private).
+  const [capacity, setCapacity] = useState(e?.capacity ? String(e.capacity) : "");
+  const [bizName, setBizName] = useState<string | null>(null);
+  const [bizCac, setBizCac] = useState<string | null>(null);
+  const [photoNote, setPhotoNote] = useState("");
+  const isHotel = category === "hotel_room";
+  const isHall = category === "event_hall";
+  const isBusiness = isBusinessCategory(category);
+  const listingOptions: PropertyRow["listing_type"][] = isHotel ? ["shortlet"] : isHall ? ["event"] : ["buy", "rent", "shortlet"];
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -89,8 +99,41 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
 
   const chooseMode = (m: "owner" | "agent") => {
     setMode(m);
-    setDocType(m === "agent" ? "authorization_letter" : DOC_TYPES[0].value);
+    setDocType(m === "agent" ? "authorization_letter" : docTypesFor(category)[0].value);
   };
+
+  // Hotel rooms are priced per night and event halls per event, so the type decides the listing type.
+  const changeCategory = (next: string) => {
+    setCategory(next);
+    if (next === "hotel_room") setListingType("shortlet");
+    else if (next === "event_hall") setListingType("event");
+    else if (listingType === "event") setListingType("buy");
+    if (!agentMode) setDocType(docTypesFor(next)[0].value);
+    setPhotoNote("");
+    if (!e) {
+      const allowed = new Set(slotPlan(next).map((s) => s.id));
+      const kept = photos.filter((p) => allowed.has(p.slot));
+      if (kept.length !== photos.length) {
+        setPhotos(kept);
+        setPhotoNote("The photo sections change with the type, so photos from the old sections were removed from this form. Please add them again under the new sections.");
+      }
+    }
+  };
+
+  const business = useQuery({
+    queryKey: ["listing-business", e?.id ?? null],
+    enabled: Boolean(e && user && isBusinessCategory(e.category)),
+    queryFn: async () => {
+      const token = await getToken();
+      const rows = await supabaseRest<{ business_name: string; cac_number: string }[]>(
+        `/rest/v1/listing_business_details?property_id=eq.${e!.id}&select=business_name,cac_number`,
+        { token },
+      );
+      return rows[0] ?? null;
+    },
+  });
+  const bizNameValue = bizName ?? business.data?.business_name ?? "";
+  const bizCacValue = bizCac ?? business.data?.cac_number ?? "";
 
   const existing = useQuery({
     queryKey: ["listing-docs", e?.id ?? null],
@@ -138,7 +181,15 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
     if (photos.length < 1) return "Add your photos using the guide below.";
     const missing = e ? [] : missingSlots(category, photos);
     if (missing.length > 0) return `Add a photo for: ${missing.join(", ")}.`;
-    if (!agentMode && titleDoc.replace(/[^a-zA-Z0-9]/g, "").length < 4) return "Enter the title document number, for example your C of O number.";
+    if (isHotel && unit.trim().length < 1) return "Give the room a name or number, for example Room 204.";
+    if (isBusiness) {
+      const guests = Number(capacity);
+      if (!Number.isInteger(guests) || guests < 1 || guests > 100000) return isHall ? "Enter how many guests the hall holds." : "Enter how many guests the room sleeps.";
+      if (bizNameValue.trim().length < 2) return "Enter the registered business name.";
+      if (!CAC.test(bizCacValue.trim())) return "Enter the CAC registration number, for example RC 1234567.";
+      if (!e && !docs.some((d) => d.docType === "business_licence")) return "Attach your business licence or permit. Hotels and event halls cannot be approved without it.";
+    }
+    if (!agentMode && !isBusiness && titleDoc.replace(/[^a-zA-Z0-9]/g, "").length < 4) return "Enter the title document number, for example your C of O number.";
     if (agentMode) {
       if (landlordNameValue.trim().length < 2) return "Enter the landlord's full name.";
       if (!PHONE.test(landlordPhoneValue.trim())) return "Enter the landlord's phone number, for example +234 803 000 0000.";
@@ -153,7 +204,7 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
 
   const friendly = (err: unknown) => {
     const m = err instanceof Error ? err.message : "";
-    if (/DUPLICATE_BLOCKED|RELIST_BLOCKED|TITLE_DOC_REQUIRED|AGENT_ONLY|AUTH_LETTER_REQUIRED/.test(m)) return m.replace(/^[A-Z_]+:\s*/, "");
+    if (/DUPLICATE_BLOCKED|RELIST_BLOCKED|TITLE_DOC_REQUIRED|AGENT_ONLY|AUTH_LETTER_REQUIRED|ROOM_LABEL_REQUIRED|BUSINESS_DOCS_REQUIRED/.test(m)) return m.replace(/^[A-Z_]+:\s*/, "");
     if (/row-level security/i.test(m)) return "Your account can't list properties yet. Switch to an agent or owner account first.";
     if (/violates check constraint/i.test(m)) return "One of the values is outside the allowed range. Please review the form.";
     return m || "Couldn't save the listing. Please try again.";
@@ -172,9 +223,10 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
       category,
       listing_type: listingType,
       price: Number(price),
-      bedrooms: Math.round(Number(bedrooms) || 0),
+      bedrooms: isHall ? 0 : Math.round(Number(bedrooms) || 0),
       bathrooms: Math.round(Number(bathrooms) || 0),
       size_sqm: Number(size) || 0,
+      capacity: isBusiness ? Math.round(Number(capacity)) : null,
       address: address.trim(),
       unit_label: unit.trim(),
       neighbourhood: neighbourhood.trim() || null,
@@ -197,7 +249,7 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
       if (e) {
         needsReverification =
           e.address !== body.address || (e.unit_label ?? "") !== body.unit_label || e.city !== body.city ||
-          e.latitude !== body.latitude || e.longitude !== body.longitude;
+          e.latitude !== body.latitude || e.longitude !== body.longitude || e.category !== body.category;
         const rows = await supabaseRest<(typeof row)[]>(`/rest/v1/properties?id=eq.${e.id}&select=id,registration_id,verification_status,slug`, {
           method: "PATCH", token, body, prefer: "return=representation",
         });
@@ -259,6 +311,26 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
         }
       }
 
+      // Business name and CAC number are stored privately, apart from the public listing row.
+      if (isBusiness) {
+        const biz = { business_name: bizNameValue.trim(), cac_number: bizCacValue.trim() };
+        try {
+          if (e) {
+            const done = await supabaseRest<unknown[]>(`/rest/v1/listing_business_details?property_id=eq.${row.id}&select=property_id`, {
+              method: "PATCH", token, body: biz, prefer: "return=representation",
+            });
+            if (done.length === 0) {
+              await supabaseRest("/rest/v1/listing_business_details", { method: "POST", token, prefer: "return=minimal", body: { property_id: row.id, ...biz } });
+            }
+          } else {
+            await supabaseRest("/rest/v1/listing_business_details", { method: "POST", token, prefer: "return=minimal", body: { property_id: row.id, ...biz } });
+          }
+        } catch (err) {
+          docsFailed = true;
+          toast.error(err instanceof Error ? err.message : "The business details could not be saved. Edit the listing to add them again.");
+        }
+      }
+
       for (const d of docs) {
         try {
           const up = await storageUpload("document", d.file, user.id, token);
@@ -276,6 +348,7 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
       void queryClient.invalidateQueries({ queryKey: ["owner-stats"] });
       void queryClient.invalidateQueries({ queryKey: ["property"] });
       void queryClient.invalidateQueries({ queryKey: ["listing-docs"] });
+      void queryClient.invalidateQueries({ queryKey: ["listing-business"] });
       onDone({ mode: e ? "updated" : "created", ...row, docsFailed, needsReverification });
     } catch (err) {
       toast.error(friendly(err));
@@ -285,6 +358,13 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
   };
 
   const num = (setter: (v: string) => void) => (ev: React.ChangeEvent<HTMLInputElement>) => setter(ev.target.value);
+
+  const capacityField = (
+    <label className={styles.field}>
+      <span>{isHall ? "Guest capacity" : "Sleeps (guests)"}</span>
+      <Input type="number" inputMode="numeric" min={1} max={100000} value={capacity} onChange={num(setCapacity)} />
+    </label>
+  );
 
   return (
     <form onSubmit={submit} className={styles.form} noValidate>
@@ -320,13 +400,13 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
             <Select value={listingType} onValueChange={setListingType}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {Object.entries(LISTING_LABEL).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+                {listingOptions.map((v) => <SelectItem key={v} value={v}>{LISTING_LABEL[v]}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           <div className={styles.field}>
             <span>Type</span>
-            <Select value={category} onValueChange={setCategory}>
+            <Select value={category} onValueChange={changeCategory}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {Object.entries(CATEGORY_LABEL).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
@@ -334,15 +414,16 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
             </Select>
           </div>
           <label className={styles.field}>
-            <span>{listingType === "rent" ? "Rent per year (₦)" : listingType === "shortlet" ? "Price per night (₦)" : "Price (₦)"}</span>
+            <span>{listingType === "rent" ? "Rent per year (₦)" : listingType === "shortlet" ? "Price per night (₦)" : listingType === "event" ? "Hire price per event (₦)" : "Price (₦)"}</span>
             <Input type="number" inputMode="numeric" min={0} value={price} onChange={num(setPrice)} />
           </label>
         </div>
         <div className={styles.grid3}>
-          <label className={styles.field}><span>Bedrooms</span><Input type="number" inputMode="numeric" min={0} max={50} value={bedrooms} onChange={num(setBedrooms)} /></label>
-          <label className={styles.field}><span>Bathrooms</span><Input type="number" inputMode="numeric" min={0} max={50} value={bathrooms} onChange={num(setBathrooms)} /></label>
+          {isHall ? capacityField : <label className={styles.field}><span>Bedrooms</span><Input type="number" inputMode="numeric" min={0} max={50} value={bedrooms} onChange={num(setBedrooms)} /></label>}
+          <label className={styles.field}><span>{isHall ? "Restrooms" : "Bathrooms"}</span><Input type="number" inputMode="numeric" min={0} max={50} value={bathrooms} onChange={num(setBathrooms)} /></label>
           <label className={styles.field}><span>Size (sqm)</span><Input type="number" inputMode="decimal" min={0} value={size} onChange={num(setSize)} /></label>
         </div>
+        {isHotel && <div className={styles.grid3}>{capacityField}</div>}
         <label className={styles.field}>
           <span>Description</span>
           <Textarea value={description} onChange={(ev) => setDescription(ev.target.value)} rows={6} maxLength={4000} placeholder="Describe the layout, finishing, neighbourhood and anything a buyer should know." />
@@ -360,6 +441,25 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
         </div>
       </section>
 
+      {isBusiness && (
+        <section className={styles.card}>
+          <h2>{isHotel ? "Hotel details" : "Event hall details"}</h2>
+          <p className={styles.note}>
+            Hotels and event halls are verified by business registration and licence, not a title deed. Your business name and CAC number are kept private: only you and PrimeNest administrators can see them.
+          </p>
+          <div className={styles.grid2}>
+            <label className={styles.field}>
+              <span>Registered business name</span>
+              <Input value={bizNameValue} onChange={(ev) => setBizName(ev.target.value)} maxLength={120} />
+            </label>
+            <label className={styles.field}>
+              <span>CAC registration number</span>
+              <Input value={bizCacValue} onChange={(ev) => setBizCac(ev.target.value)} maxLength={30} placeholder="RC 1234567" />
+            </label>
+          </div>
+        </section>
+      )}
+
       <section className={styles.card}>
         <h2>Location</h2>
         <label className={styles.field}>
@@ -367,7 +467,7 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
           <Input value={address} onChange={(ev) => setAddress(ev.target.value)} maxLength={160} placeholder="14 Aguiyi Ironsi Street" autoComplete="street-address" />
         </label>
         <div className={styles.grid2}>
-          <label className={styles.field}><span>Flat or unit (optional)</span><Input value={unit} onChange={(ev) => setUnit(ev.target.value)} maxLength={40} placeholder="Flat 3B" /></label>
+          <label className={styles.field}><span>{isHotel ? "Room name or number" : isHall ? "Hall name (optional)" : "Flat or unit (optional)"}</span><Input value={unit} onChange={(ev) => setUnit(ev.target.value)} maxLength={40} placeholder={isHotel ? "Room 204" : isHall ? "Main hall" : "Flat 3B"} /></label>
           <label className={styles.field}><span>Neighbourhood (optional)</span><Input value={neighbourhood} onChange={(ev) => setNeighbourhood(ev.target.value)} maxLength={60} placeholder="Maitama" /></label>
         </div>
         <div className={styles.grid2}>
@@ -393,13 +493,15 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
 
       <section className={styles.card}>
         <h2>Photos</h2>
+        {photoNote && <p className={styles.note} role="status">{photoNote}</p>}
         <PhotoGuide category={category} photos={photos} setPhotos={setPhotos} setUploading={setUploading} />
       </section>
 
       <section className={styles.card}>
-        <h2>Ownership or authorization documents</h2>
+        <h2>{isBusiness ? "Business documents" : "Ownership or authorization documents"}</h2>
         <p className={styles.note}>
           Our team checks these before the listing goes public. Documents are private: only you and PrimeNest administrators can open them. PDF, JPG or PNG, 10 MB each.
+          {isBusiness ? " Attach your business licence or permit (required). A CAC certificate also helps." : ""}
         </p>
         {e && existing.data && existing.data.length > 0 && (
           <ul className={styles.docList}>
@@ -431,14 +533,14 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
           </div>
         )}
         <label className={styles.field}>
-          <span>{agentMode ? "Title document number (optional if you have it)" : "Title document number (for example your C of O number)"}</span>
+          <span>{agentMode || isBusiness ? "Title document number (optional if you have it)" : "Title document number (for example your C of O number)"}</span>
           <Input value={titleDoc} onChange={(ev) => setTitleDoc(ev.target.value)} maxLength={80} placeholder="e.g. FCT/ABJ/C of O/2019/12345" />
           <small>Each title document number can only be used on one active listing, except for different flats or units of the same building listed by the same account. Our team checks it against the documents you attach.</small>
         </label>
         <div className={styles.docAdd}>
           <Select value={docType} onValueChange={setDocType}>
             <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>{DOC_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
+            <SelectContent>{docTypesFor(category).map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
           </Select>
           <label className={styles.docButton}>
             <Upload size={16} /> Attach file
@@ -455,7 +557,7 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
         </div>
       </section>
 
-      {e && <p className={styles.note}>If you change the address, city or map pin, the listing returns to review and is hidden until it is approved again.</p>}
+      {e && <p className={styles.note}>If you change the address, city, map pin or property type, the listing returns to review and is hidden until it is approved again.</p>}
 
       <Button type="submit" size="lg" className={styles.submit} disabled={busy || uploading}>
         {busy ? "Saving..." : e ? "Save changes" : "Submit for verification"}

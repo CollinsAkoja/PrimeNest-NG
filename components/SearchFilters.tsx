@@ -24,6 +24,7 @@ const LISTING_OPTIONS: { value: Filters["listing"]; label: string }[] = [
   { value: "buy", label: "Buy" },
   { value: "rent", label: "Rent" },
   { value: "shortlet", label: "Shortlet" },
+  { value: "event", label: "Events" },
 ];
 
 export const SearchFilters = ({ value, onChange, onReset, onUseLocation, locating, className }: Props) => {
@@ -83,6 +84,8 @@ export const SearchFilters = ({ value, onChange, onReset, onUseLocation, locatin
             <SelectItem value="commercial">Commercial</SelectItem>
             <SelectItem value="land">Land and Plots</SelectItem>
             <SelectItem value="shortlet">Shortlet Apartments</SelectItem>
+            <SelectItem value="hotel_room">Hotel rooms</SelectItem>
+            <SelectItem value="event_hall">Event halls</SelectItem>
           </SelectContent>
         </Select>
       </div>

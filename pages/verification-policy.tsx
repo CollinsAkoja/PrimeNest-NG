@@ -5,13 +5,14 @@ export default function VerificationPolicyPage() {
     <InfoPage
       title="Verification policy"
       intro="This page explains what the Verified badge means, what we check before we award it, and what it does not promise."
-      updated="21 December 2026"
+      updated="26 December 2026"
       sections={[
         {
           heading: "What we check",
           items: [
             "Ownership or authorization: a title document number (for example a Certificate of Occupancy number) and at least one supporting document, such as a C of O, deed of assignment, survey plan, Governor's consent, or a letter of authorization from the owner.",
             "Location: the pin on the map must match the address and be inside Nigeria.",
+            "Hotel rooms and event halls: instead of a title deed we check the registered business name, the CAC registration number and a business licence or permit. The business name and CAC number are private to you and our administrators.",
             "Duplicates: the address, map pin, title document number and photos are compared with listings already on the platform.",
             "Photos: they must be of the property and large enough to be useful. We reject listings that use photos taken from other listings.",
             "Contact details: the contact name and phone number must be provided.",
@@ -30,7 +31,7 @@ export default function VerificationPolicyPage() {
         {
           heading: "After a listing is verified",
           items: [
-            "Changing the address, map pin, unit or title document number sends the listing back to review.",
+            "Changing the address, map pin, unit, property type or title document number sends the listing back to review.",
             "A property marked sold or rented cannot be made available again without administrator approval, so a closed deal is not advertised again by mistake or on purpose.",
             "Anyone with an account can report a listing. Reports are read by our team. A report does not remove a listing automatically, because we check before acting.",
             "We can withdraw or reject a listing at any time if we find it is inaccurate or misleading.",
