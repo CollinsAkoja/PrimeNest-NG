@@ -11,6 +11,7 @@ import { useAuth } from "../helpers/useAuth";
 import { supabaseRest } from "../helpers/supabaseRest";
 import { storageUpload } from "../helpers/storageUpload";
 import { PhotoGuide } from "./PhotoGuide";
+import { DoorEditor } from "./DoorEditor";
 import { docLabel, docTypesFor } from "../helpers/docTypes";
 import { missingSlots, orderedPhotos, slotPlan, type PhotoItem } from "../helpers/photoSlots";
 import { NIGERIAN_STATES } from "../helpers/nigerianStates";
@@ -497,6 +498,15 @@ export const ListingForm = ({ editing, onDone }: { editing?: ListingRow | null; 
         {photoNote && <p className={styles.note} role="status">{photoNote}</p>}
         <PhotoGuide category={category} photos={photos} setPhotos={setPhotos} setUploading={setUploading} />
       </section>
+
+      {e ? (
+        <section className={styles.card}>
+          <h2>Door tour (optional)</h2>
+          <DoorEditor propertyId={e.id} />
+        </section>
+      ) : (
+        <p className={styles.note}>After you submit, you can edit the listing to mark doors between your photos for a door tour.</p>
+      )}
 
       <section className={styles.card}>
         <h2>{isBusiness ? "Business documents" : "Ownership or authorization documents"}</h2>

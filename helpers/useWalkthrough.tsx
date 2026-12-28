@@ -4,7 +4,7 @@ import { supabaseRest } from "./supabaseRest";
 
 export type WalkStep = { url: string; slot: string; label: string };
 
-const SLOT_LABEL: Record<string, string> = {
+export const SLOT_LABEL: Record<string, string> = {
   front: "Front",
   back: "Back",
   inside: "Inside",

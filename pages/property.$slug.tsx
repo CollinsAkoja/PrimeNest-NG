@@ -9,6 +9,7 @@ import {
   Check,
   ChevronRight,
   Compass,
+  DoorOpen,
   Eye,
   Flag,
   GraduationCap,
@@ -36,6 +37,8 @@ import { InquiryDialog } from "../components/InquiryDialog";
 import { ReportListingDialog } from "../components/ReportListingDialog";
 import { WalkthroughViewer } from "../components/WalkthroughViewer";
 import { useWalkthrough } from "../helpers/useWalkthrough";
+import { useTour } from "../helpers/useTour";
+import { DoorTourViewer } from "../components/DoorTourViewer";
 import { useFavourites } from "../helpers/useFavourites";
 import { useProperty } from "../helpers/useProperty";
 import { useSimilarProperties } from "../helpers/useSimilarProperties";
@@ -79,6 +82,8 @@ export default function PropertyDetailsPage() {
   const [reportOpen, setReportOpen] = useState(false);
   const [walkOpen, setWalkOpen] = useState(false);
   const walk = useWalkthrough(property?.id, property?.images ?? []);
+  const tour = useTour(property?.id);
+  const [tourOpen, setTourOpen] = useState(false);
 
   const markers = useMemo<MapMarker[]>(
     () =>
@@ -278,6 +283,13 @@ export default function PropertyDetailsPage() {
             </Button>
           </p>
         )}
+        {(tour.data?.doors.length ?? 0) > 0 && (
+          <p style={{ margin: "0.5rem 0 0" }}>
+            <Button variant="outline" shape="pill" onClick={() => setTourOpen(true)}>
+              <DoorOpen size={16} /> Take the door tour ({tour.data!.doors.length} door{tour.data!.doors.length === 1 ? "" : "s"})
+            </Button>
+          </p>
+        )}
         {isVerified && (
           <p style={{ margin: "0.5rem 0 0", textAlign: "right" }}>
             <Button variant="ghost" size="sm" onClick={() => setReportOpen(true)}>
@@ -457,6 +469,7 @@ export default function PropertyDetailsPage() {
 
       <ReportListingDialog open={reportOpen} onOpenChange={setReportOpen} propertyId={property.id} />
       <WalkthroughViewer open={walkOpen} onOpenChange={setWalkOpen} steps={walk.data ?? []} title={property.title} />
+      {tour.data && tour.data.doors.length > 0 && <DoorTourViewer open={tourOpen} onOpenChange={setTourOpen} tour={tour.data} title={property.title} />}
 
       <InquiryDialog
         open={inquiryOpen}
