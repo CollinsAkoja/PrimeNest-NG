@@ -34,8 +34,8 @@ const EMPTY: Draft = {
   view: "grid",
 };
 
-const LISTINGS = ["buy", "rent", "shortlet"];
-const CATEGORIES = ["residential", "luxury", "apartment", "commercial", "land", "shortlet"];
+const LISTINGS = ["buy", "rent", "shortlet", "event"];
+const CATEGORIES = ["residential", "luxury", "apartment", "commercial", "land", "shortlet", "hotel_room", "event_hall"];
 const SORTS = ["newest", "price_asc", "price_desc", "popular"];
 const VIEWS = ["grid", "list", "map"];
 const KEYS: (keyof Draft)[] = [
@@ -96,6 +96,12 @@ const HEADING: Record<string, string> = {
   buy: "Properties for sale",
   rent: "Properties for rent",
   shortlet: "Shortlet apartments",
+  event: "Event halls for hire",
+};
+
+const CATEGORY_HEADING: Record<string, string> = {
+  hotel_room: "Hotel rooms",
+  event_hall: "Event halls for hire",
 };
 
 export default function PropertiesPage() {
@@ -201,7 +207,7 @@ export default function PropertiesPage() {
       <section className={styles.banner}>
         <div className={styles.bannerInner}>
           <span className={styles.kicker}>Verified listings</span>
-          <h1>{HEADING[draft.listing] ?? "All properties in Nigeria"}</h1>
+          <h1>{HEADING[draft.listing] ?? CATEGORY_HEADING[draft.category] ?? "All properties in Nigeria"}</h1>
         </div>
       </section>
 
